@@ -439,23 +439,33 @@ test('bounds: at most 16 strokes, 48 turns a line, and everything inside the fie
     assert.ok(shaped.points.length / 2 <= MAX_VERTICES);
 });
 
-test('tracing: groups follow each other, the frame first, and traced runs from 0 to 1', () => {
-    const sigil = buildSigil([gesture(1), [0.2, 0.2]], defaults());
+test('tracing: groups follow each other, the frame first, each stroke with its echoes, and traced runs from 0 to 1', () => {
+    const sigil = buildSigil([gesture(1), [0.2, 0.2], gesture(3)], clampParams({ ...defaults(), echoes: 2 }));
     let start = 0;
     let seenStroke = false;
+    let previous = null;
     for (const group of sigil.groups) {
-        assert.equal(group.start, start);
         assert.ok(group.cost > 0);
         if (group.kind === 'stroke') {
             seenStroke = true;
         } else {
             assert.equal(seenStroke, false, 'the frame comes first');
         }
+        if (group.kind === 'stroke' && group.echo > 0) {
+            // an echo is traced at the same time as its stroke
+            assert.equal(group.stroke, previous.stroke);
+            assert.equal(group.start, previous.start);
+            assert.equal(group.end, previous.end);
+            assert.equal(group.cost, previous.cost);
+        } else {
+            assert.equal(group.start, start);
+            start += group.cost;
+            assert.equal(group.end, start);
+        }
         assert.equal(traced(group, group.start), 0);
         assert.equal(traced(group, group.end), 1);
         assert.ok(Math.abs(traced(group, group.start + group.cost / 2) - 0.5) < 1e-12);
-        start += group.cost;
-        assert.equal(group.end, start);
+        previous = group;
     }
     assert.equal(sigil.total, start);
     // Traced in full, every group is complete, whatever the rounding
@@ -476,7 +486,7 @@ test('the ink comes from the seed alone', () => {
 
 test('the link is the seed and every rule, in a fixed order, and never the strokes', () => {
     assert.equal(encodeLink(defaults()),
-        'seed=1&symmetry=6&mirror=1&order=0.5&economy=0.4&echoes=1&ornament=0.5&variation=0.2&speed=240');
+        'seed=1&symmetry=6&mirror=1&order=0.5&economy=0.4&echoes=1&ornament=0.3&variation=0.2&speed=240');
     let a = 99;
     const random = () => {
         a = (Math.imul(a, 1103515245) + 12345) >>> 0;
@@ -518,6 +528,40 @@ test('each preset does what its note says, on every one of 200 seeds', () => {
         const rune = buildSigil([gesture(seed)], presetParams('rune', { seed }));
         assert.equal(strokeGroups(rune).length, 1);
         assert.equal(strokeGroups(rune)[0].transforms.length, 1);
+
+        // star: five-fold and mirrored, and every turn of a stroke, and so
+        // every end of every chord, is a point of the lattice
+        const starParams = presetParams('star', { seed });
+        const star = strokeGroups(buildSigil([gesture(seed), gesture(seed + 1000)], starParams));
+        const starLattice = lattice(5);
+        assert.equal(star.length, 2);
+        for (const group of star) {
+            assert.equal(group.transforms.length, 10);
+            for (let i = 0; i < group.points.length; i += 2) {
+                let onLattice = false;
+                for (let j = 0; j < starLattice.points.length; j += 2) {
+                    if (Math.hypot(group.points[i] - starLattice.points[j], group.points[i + 1] - starLattice.points[j + 1]) < 1e-12) {
+                        onLattice = true;
+                        break;
+                    }
+                }
+                assert.ok(onLattice, `star ${seed}: a turn off the lattice`);
+            }
+        }
+
+        // whorl: three-fold, no mirror, two echoes, each a turn and a
+        // shrink toward the center, never a reflection
+        const whorl = strokeGroups(buildSigil([gesture(seed)], presetParams('whorl', { seed })));
+        assert.equal(whorl.length, 3);
+        for (const group of whorl) {
+            assert.equal(group.transforms.length, 3);
+            for (const [a, b, c, d] of group.transforms) {
+                assert.ok(a * d - b * c > 0, 'a turn, not a mirror');
+            }
+        }
+        const sizeOf = ([a, b, c, d]) => Math.sqrt(a * d - b * c);
+        assert.ok(sizeOf(whorl[1].transforms[0]) < sizeOf(whorl[0].transforms[0]));
+        assert.ok(sizeOf(whorl[2].transforms[0]) < sizeOf(whorl[1].transforms[0]));
 
         // rosette: twelve-fold, mirrored, two echoes, so one stroke has 72
         // copies around the circle
@@ -570,7 +614,7 @@ test('each preset does what its note says, on every one of 200 seeds', () => {
 // The digests of known sigils, from node. The page's checks compare the
 // browser's with these.
 const KNOWN = {
-    seed1: '1cc68825996f9c3911811bde66ef2a0b68044e926bf6e6e1385a9602f5e0628e',
-    rosette5: '7477cdf76fa399f68271b36247fbc1d83cfd998c151c20c72c64651b3370a2d1',
-    drawn: 'e533c645369fd6a3970a8d3cd351a5f60498ac577ecf21e01ba50a68431858ab',
+    seed1: '72e1fda445ef945ac50198d156e886a06a0213bd7d2430f2a5e95a0a1eec1325',
+    rosette5: '639838ddfaf1f92c5dcb5d37d0ef1ba51a7e9e419b6c7d97c5588f4ed41a7f8b',
+    drawn: '2e0a9ae5d0a510a92c448ff538491bf2d09986895e421932e49072f41e7368ea',
 };

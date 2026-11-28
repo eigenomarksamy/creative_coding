@@ -83,8 +83,8 @@
     const TERMINAL_MARKS = ['dot', 'ring', 'bar', 'fork', 'cross'];
     const TAP_MARKS = ['eye', 'dot', 'ring', 'cross'];
 
-    // The sigil is traced in, a group at a time, at this much of a group's
-    // cost per step
+    // The sigil is traced in, the frame a group at a time and each stroke
+    // together with its echoes, at this much of a group's cost per step
     const TRACE_STEP = 0.01;
 
     // Every parameter has a default and a range, and clampParams enforces
@@ -95,21 +95,22 @@
         order: { default: 0.5, min: 0, max: 1, step: 0.01, label: 'order: pull to the lattice' },
         economy: { default: 0.4, min: 0, max: 1, step: 0.01, label: 'economy: fewer turns' },
         echoes: { default: 1, min: 0, max: 2, step: 1, integer: true, label: 'echoes' },
-        ornament: { default: 0.5, min: 0, max: 1, step: 0.01, label: 'ornament' },
+        ornament: { default: 0.3, min: 0, max: 1, step: 0.01, label: 'ornament' },
         variation: { default: 0.2, min: 0, max: 1, step: 0.01, label: 'variation by seed' },
         speed: { default: 240, min: 30, max: 1200, step: 10, integer: true, label: 'tracing speed' },
         seed: { default: 1, min: 0, max: 4294967295, step: 1, integer: true, label: 'seed' },
     };
 
-    // Named parameter sets. A preset leaves out the seed, so the visitor's
-    // seed survives a change of preset. Each note says what the rules do,
-    // which holds on every seed.
+    // Named parameter sets, curated so each one makes a different kind of
+    // figure out of the same gesture. A preset leaves out the seed, so the
+    // visitor's seed survives a change of preset. Each note says what the
+    // rules do, which holds on every seed.
     const PRESETS = [
         {
             id: 'seal',
             label: 'seal',
             note: 'six-fold and mirrored: each stroke is drawn halfway to the lattice',
-            params: { symmetry: 6, mirror: 1, order: 0.5, economy: 0.4, echoes: 1, ornament: 0.5, variation: 0.2 },
+            params: { symmetry: 6, mirror: 1, order: 0.5, economy: 0.4, echoes: 1, ornament: 0.3, variation: 0.2 },
         },
         {
             id: 'rune',
@@ -118,10 +119,22 @@
             params: { symmetry: 1, mirror: 0, order: 0.9, economy: 0.75, echoes: 0, ornament: 0.8, variation: 0.05 },
         },
         {
+            id: 'star',
+            label: 'star',
+            note: 'five-fold and mirrored, every turn on the lattice: strokes become the chords of a star',
+            params: { symmetry: 5, mirror: 1, order: 1, economy: 0.8, echoes: 0, ornament: 0.3, variation: 0 },
+        },
+        {
+            id: 'whorl',
+            label: 'whorl',
+            note: 'three-fold with no mirror, and two echoes turned inward: each stroke winds toward the center',
+            params: { symmetry: 3, mirror: 0, order: 0.3, economy: 0.3, echoes: 2, ornament: 0.2, variation: 0.15 },
+        },
+        {
             id: 'rosette',
             label: 'rosette',
             note: 'twelve-fold with two echoes: a single stroke fills the circle',
-            params: { symmetry: 12, mirror: 1, order: 0.25, economy: 0.25, echoes: 2, ornament: 0.3, variation: 0.1 },
+            params: { symmetry: 12, mirror: 1, order: 0.25, economy: 0.25, echoes: 2, ornament: 0.2, variation: 0.1 },
         },
         {
             id: 'free-hand',
@@ -135,7 +148,7 @@
     // the format ../lib/engine-sim.js describes. Never the strokes, which
     // are what the visitor did, so a link shows the seed's own glyph:
     //
-    //   seed=1&symmetry=6&mirror=1&order=0.5&economy=0.4&echoes=1&ornament=0.5&variation=0.2&speed=240
+    //   seed=1&symmetry=6&mirror=1&order=0.5&economy=0.4&echoes=1&ornament=0.3&variation=0.2&speed=240
     const LINK_KEYS = ['seed', 'symmetry', 'mirror', 'order', 'economy', 'echoes', 'ornament', 'variation', 'speed'];
 
     const { clampParams, decodeLink, defaults, encodeLink, matchPreset } =
@@ -612,18 +625,18 @@
         return groups;
     }
 
-    // What tracing a stroke group costs: its length, within bounds, so a
-    // long stroke doesn't take forever and a short one still shows
-    function strokeCost(length, echo) {
-        return Math.max(0.25, Math.min(2.5, length)) * (echo === 0 ? 1 : 0.6);
+    // What tracing a stroke costs: its length, within bounds, so a long
+    // stroke doesn't take forever and a short one still shows
+    function strokeCost(length) {
+        return Math.max(0.25, Math.min(2.5, length));
     }
 
     // The whole sigil, from the visitor's strokes, or the seed's glyph when
     // there are none, and the parameters. groups are traced in order: the
-    // frame, then each stroke with its echoes. Each group is a polyline in
-    // plot units with the transforms that repeat it, its marks, and where
-    // its tracing starts and what it costs. frameCost is where the first
-    // stroke starts.
+    // frame, then each stroke, whose echoes are traced at the same time as
+    // it, over the same span. Each group is a polyline in plot units with
+    // the transforms that repeat it, its marks, and where its tracing
+    // starts and what it costs. frameCost is where the first stroke starts.
     function buildSigil(strokes, params) {
         const k = params.symmetry;
         const lat = lattice(k);
@@ -636,13 +649,9 @@
         let marks = 0;
         for (let i = 0; i < source.length; i++) {
             const shaped = shapeStroke(source[i], i, params, lat);
-            const length = polylineLength(shaped.points);
+            const cost = strokeCost(polylineLength(shaped.points));
             for (let e = 0; e <= params.echoes; e++) {
                 const echo = echoTransform(e, k);
-                let scale = 1;
-                for (let j = 0; j < e; j++) {
-                    scale *= ECHO_SCALE;
-                }
                 groups.push({
                     kind: 'stroke',
                     stroke: i,
@@ -651,23 +660,32 @@
                     points: shaped.points,
                     marks: shaped.marks,
                     transforms: base.map((transform) => multiply(transform, echo)),
-                    cost: strokeCost(length * scale, e),
+                    cost,
                 });
                 lines += shaped.tap ? 0 : base.length;
                 marks += shaped.marks.length * base.length;
             }
         }
 
+        // An echo starts and ends with its stroke, the group before it, so
+        // a stroke and its echoes are complete at the same moment
         let start = 0;
         let frameCost = 0;
+        let previous = null;
         for (const group of groups) {
-            group.start = start;
             group.lengths = cumulative(group.points);
-            start += group.cost;
-            group.end = start;
+            if (group.kind === 'stroke' && group.echo > 0) {
+                group.start = previous.start;
+                group.end = previous.end;
+            } else {
+                group.start = start;
+                start += group.cost;
+                group.end = start;
+            }
             if (group.kind !== 'stroke') {
                 frameCost = start;
             }
+            previous = group;
         }
         return { groups, total: start, frameCost, fromSeed, lines, marks, lattice: lat };
     }
