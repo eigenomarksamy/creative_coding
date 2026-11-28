@@ -41,10 +41,14 @@
         return spec.log ? spec.min * Math.pow(spec.max / spec.min, value / LOG_STEPS) : value;
     }
 
-    // A value as its slider shows it: two figures on a log slider, a whole
-    // number on a whole step, and otherwise as many places as the step has,
-    // or as many as the parameter's places asks for
+    // A value as its slider shows it: its name if the parameter names its
+    // values, two figures on a log slider, a whole number on a whole step,
+    // and otherwise as many places as the step has, or as many as the
+    // parameter's places asks for
     function formatParam(spec, value) {
+        if (spec.names && spec.names[value - spec.min] !== undefined) {
+            return spec.names[value - spec.min];
+        }
         if (spec.log) {
             return value.toPrecision(2);
         }
@@ -90,6 +94,9 @@
     //   whether to wake
     // - paramChanged(key, restarted): after a slider set page.params[key]
     // - restarted(): after a reset, a preset, a new seed or a link
+    // - linkApplied(): a link was pasted into the open page, before the run
+    //   starts again from it, for anything the link doesn't hold that
+    //   should go
     // - copied(): what copy link says once the link is copied: what the
     //   link can't rebuild of this run
     // - heldKey(event): a key that may repeat while held. true if handled.
@@ -416,6 +423,9 @@
             linkTimer = null;
             linkShown = text;
             applyLink(text);
+            if (engine.linkApplied) {
+                engine.linkApplied();
+            }
             restart();
             refresh();
             restarted();

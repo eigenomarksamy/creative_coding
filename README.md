@@ -368,7 +368,17 @@ Because of these routes, no category in `CATEGORIES` can use the id `worlds`,
     `#sliders`, `#seed`, `#next-seed`, `#copy-link`, `#save-image`, `#link`
     and `#share-status`. Every parameter needs a `label`, and a `log` one
     gets a log slider. A slider shows as many places as its `step` has,
-    unless the parameter's `places` says otherwise.
+    unless the parameter's `places` says otherwise, and a parameter with
+    `names`, one per whole value from its `min`, shows the name, such as
+    `off` and `on`.
+  - A link pasted into the open page starts the run again from it. A page
+    whose picture holds more than a link can carry, such as the sigil
+    laboratory's drawn strokes, passes `linkApplied` to drop it first, so
+    the link shows what it says.
+  - The canvas takes taps and lets a swipe scroll the gallery around its
+    frame (`touch-action: manipulation` in `engine.css`). A page that draws
+    by dragging sets `touch-action: none` on its canvas in its own
+    `<style>`, as the sigil laboratory does.
   - `engine-page.test.js` checks the parts that run under node, and the
     pages themselves are checked in a browser.
 - **the vocabulary** (12 worlds, systems, interactions and modes) is defined

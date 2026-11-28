@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>sigil laboratory</title>
+    <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+    <!-- How the gallery classifies this piece. The page reads it too, for
+         its title and concept. -->
+    <script type="application/json" id="meta">
+    {
+        "id": "sigil-laboratory",
+        "title": "sigil laboratory",
+        "world": "mystic",
+        "worlds": ["geometric"],
+        "systems": ["procedural-geometry"],
+        "interactions": ["gesture-drawing", "parameter-manipulation"],
+        "modes": ["compose"],
+        "concept": "symbolism and pattern-making: a few rules turn any gesture into something that looks as if it means something"
+    }
+    </script>
+    <!-- The look every engine shares, then this one's accent and canvas -->
+    <link rel="stylesheet" href="../lib/engine.css">
+    <style>
+        :root {
+            --accent: #d9b56a;
+        }
+
+        /* Strokes are drawn by dragging, so the canvas keeps every gesture
+           for itself, and a swipe on it draws instead of scrolling */
+        canvas {
+            touch-action: none;
+        }
+
+        .strokes {
+            display: flex;
+            gap: 6px;
+            margin: 2px 0 10px;
+        }
+
+        .strokes button {
+            flex: 1 1 auto;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="stage" role="img"
+        aria-label="A circular seal holding a symmetric sigil, drawn line by line from strokes repeated around its center"></canvas>
+
+    <div class="header">
+        <h1 id="title">sigil laboratory</h1>
+        <p id="note"></p>
+        <p id="readout"></p>
+        <p id="hint" aria-live="polite"></p>
+    </div>
+
+    <div class="bar">
+        <button id="pause" type="button">pause</button>
+        <button id="reset" type="button">reset</button>
+        <button id="clear" type="button">clear</button>
+        <details id="about">
+            <summary>about</summary>
+            <div class="panel about">
+                <h2 id="about-title">sigil laboratory</h2>
+                <p id="about-concept" class="concept"></p>
+                <p>draw a stroke inside the seal, and fixed rules turn it into
+                    part of a sigil: the stroke is cut down to its main turns,
+                    pulled toward a lattice of rings and spokes, nudged by the
+                    seed, repeated around the center, mirrored, and echoed
+                    smaller inside itself. the seed may mark its ends and
+                    corners. a tap leaves a mark of its own.</p>
+                <p>these are invented symbols. they mean nothing yet, and any
+                    meaning they seem to have is the one you bring to them.</p>
+                <ul>
+                    <li>before you draw, the seal holds the seed’s own glyph, a
+                        few walks over the lattice. your first stroke takes its
+                        place, and clear brings it back.</li>
+                    <li>without a pointer, the arrow keys move a pen over the
+                        seal. enter puts it down, the arrows then draw, and
+                        enter lifts it again.</li>
+                    <li>in controls, the rules change the sigil you have drawn,
+                        all at once: symmetry, mirror, echoes, order, economy,
+                        variation and ornament. undo takes back the last
+                        stroke.</li>
+                    <li>a new seed keeps your strokes and gives them another
+                        variant, its own nudges, marks, frame and ink. going
+                        back to a seed gives the same variant again.</li>
+                    <li>copy link, in controls, keeps the seed and the rules,
+                        so the link shows the seed’s glyph under them, anywhere.
+                        it can’t keep the strokes you drew. save image keeps the
+                        picture as it is now.</li>
+                </ul>
+                <p class="keys">keys: space pause · r trace again · n next
+                    seed · x clear · z or backspace undo · arrows move the pen,
+                    with shift faster · enter puts the pen down or lifts it ·
+                    1–4 presets · c copy link · s save image · esc closes a
+                    panel or lifts and hides the pen</p>
+            </div>
+        </details>
+        <details id="controls">
+            <summary>controls</summary>
+            <div class="panel">
+                <select id="preset" aria-label="preset"></select>
+                <div class="strokes">
+                    <button id="undo" type="button">undo stroke</button>
+                </div>
+                <div id="sliders"></div>
+                <div class="seed">
+                    <label for="seed">seed</label>
+                    <input id="seed" type="number" inputmode="numeric">
+                    <button id="next-seed" type="button">next</button>
+                </div>
+                <div class="share">
+                    <button id="copy-link" type="button">copy link</button>
+                    <button id="save-image" type="button">save image</button>
+                </div>
+                <input id="link" type="text" readonly hidden aria-label="link to this sigil">
+                <p id="share-status" role="status"></p>
+            </div>
+        </details>
+    </div>
+
+    <script src="../lib/engine-sim.js"></script>
+    <script src="../lib/engine-page.js"></script>
+    <script src="sim.js"></script>
+    <script>
+        (() => {
+            'use strict';
+
+            const { MARK_SIZE, MAX_RAW_POINTS, MAX_STROKES, MIN_POINT_GAP, START_RADIUS,
+                TRACE_STEP, buildSigil, palette, symmetryTransforms, traced } = window.SigilLaboratory;
+
+            const BACKGROUND = '#0a0a0c';
+
+            const HINTS = {
+                seed: 'this is the seed’s own sigil. draw inside the circle to begin yours',
+                drawn: 'draw another stroke, or tap to leave a mark',
+                full: `${MAX_STROKES} strokes is all a sigil holds. undo or clear first`,
+                pen: 'arrows move the pen, shift for longer steps. enter puts it down',
+                penDown: 'the pen is down: arrows draw, and enter lifts it',
+            };
+
+            // What copy link says, by what the link can't rebuild
+            const COPIED = {
+                fresh: 'link copied. it shows this sigil again, anywhere',
+                drawn: 'link copied. it keeps the seed and the rules, so it shows the seed’s glyph, without the strokes you drew. save image keeps those',
+            };
+
+            // The pen the arrow keys move, in plot units per press
+            const PEN_STEP = 0.025;
+            const PEN_FAST = 4;
+            const PEN_RADIUS = 0.95;
+            const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+
+            const readoutEl = document.getElementById('readout');
+            const hintEl = document.getElementById('hint');
+
+            // The visitor's strokes, as drawn, in plot units. They are the
+            // sigil's history: the rules and the seed change how they look,
+            // and only undo and clear take them away.
+            let strokes = [];
+            let sigil = null;
+            let colors = null;
+            let progress = 0;
+            let hintOverride = '';
+
+            // A stroke being drawn by a pointer, or by the pen
+            let live = null;
+            const pen = { x: 0, y: 0, shown: false, down: false };
+
+            const view = { x: 0, y: 0, scale: 1 };
+            let pixelRatio = 1;
+
+            const page = EnginePage.create({
+                name: 'sigil-laboratory',
+                sim: window.SigilLaboratory,
+                sliders: [
+                    { heading: 'how a stroke becomes the sigil', keys: ['symmetry', 'mirror', 'echoes', 'order', 'economy', 'variation', 'ornament'] },
+                    { heading: 'tracing', keys: ['speed'] },
+                ],
+                maxStepsPerFrame: 40,
+                restart,
+                fit: fitView,
+                step,
+                draw,
+                drawPicture: () => draw(false),
+                measured(ratio) {
+                    pixelRatio = ratio;
+                },
+                readout: updateReadout,
+                // Rest is a sigil traced in full with nothing being drawn,
+                // so the picture can't change until the visitor does
+                // something
+                atRest,
+                stayAtRest: atRest,
+                onRest: updateHint,
+                onWake: updateHint,
+                // Every rule changes the sigil already drawn, at once
+                paramChanged() {
+                    const complete = progress >= sigil.total;
+                    rebuild();
+                    progress = complete ? sigil.total : Math.min(progress, sigil.total);
+                },
+                restarted() {
+                    hintOverride = '';
+                    updateHint();
+                },
+                // A pasted link is the seed's sigil, which strokes would hide
+                linkApplied() {
+                    strokes = [];
+                    live = null;
+                    pen.down = false;
+                },
+                copied: () => (strokes.length > 0 ? COPIED.drawn : COPIED.fresh),
+                // A held arrow keeps moving the pen. Sliders, menus and the
+                // seed box keep their own arrows.
+                heldKey(event) {
+                    if (!ARROWS[event.key]) {
+                        return false;
+                    }
+                    if (!event.target.closest('input, select')) {
+                        event.preventDefault();
+                        movePen(...ARROWS[event.key], event.shiftKey);
+                    }
+                    return true;
+                },
+                key(event) {
+                    const key = event.key.toLowerCase();
+                    if (event.key === 'Enter') {
+                        // Enter already presses whatever button has focus.
+                        // The first enter shows the pen, the next puts it
+                        // down, and the one after lifts it.
+                        if (event.target.closest('button, summary')) {
+                            return true;
+                        }
+                        event.preventDefault();
+                        if (!pen.shown) {
+                            pen.shown = true;
+                            hintOverride = '';
+                            page.refresh();
+                            updateHint();
+                        } else if (!pen.down) {
+                            penDown();
+                        } else {
+                            penUp();
+                        }
+                        return true;
+                    }
+                    if (key === 'x') {
+                        clear();
+                        return true;
+                    }
+                    if (key === 'z' || event.key === 'Backspace') {
+                        event.preventDefault();
+                        undo();
+                        return true;
+                    }
+                    return false;
+                },
+                escape() {
+                    if (pen.down) {
+                        penUp();
+                    } else if (pen.shown) {
+                        pen.shown = false;
+                        page.refresh();
+                        updateHint();
+                    }
+                },
+            });
+            const { canvas, ctx } = page;
+
+            function atRest() {
+                return progress >= sigil.total && live === null;
+            }
+
+            function rebuild() {
+                sigil = buildSigil(strokes, page.params);
+            }
+
+            // Tracing again from the start: the same strokes, seed and rules
+            // always give this same sigil. The ink comes from the seed.
+            function restart() {
+                rebuild();
+                colors = palette(page.params.seed);
+                progress = 0;
+            }
+
+            function step(elapsed) {
+                const steps = page.steps(elapsed, page.params.speed);
+                if (steps > 0 && progress < sigil.total) {
+                    progress = Math.min(sigil.total, progress + steps * TRACE_STEP);
+                    page.changed();
+                }
+            }
+
+            // Strokes
+
+            function addStroke(points) {
+                if (strokes.length >= MAX_STROKES) {
+                    hintOverride = HINTS.full;
+                    return;
+                }
+                const first = strokes.length === 0;
+                strokes.push(points);
+                rebuild();
+
+                // The first stroke takes the seed's glyph's place, so it is
+                // traced in after the frame. Later ones are traced in after
+                // the strokes before them, which stay as they are.
+                if (first) {
+                    progress = Math.min(progress, sigil.frameCost);
+                }
+                hintOverride = strokes.length >= MAX_STROKES ? HINTS.full : '';
+            }
+
+            function undo() {
+                if (strokes.length === 0) {
+                    return;
+                }
+                strokes.pop();
+                rebuild();
+                progress = strokes.length === 0 ? Math.min(progress, sigil.frameCost) : Math.min(progress, sigil.total);
+                hintOverride = strokes.length === 0 ? 'stroke taken back: the seed’s own sigil again' : 'stroke taken back';
+                page.refresh();
+                updateHint();
+            }
+
+            function clear() {
+                if (live) {
+                    live = null;
+                    pen.down = false;
+                }
+                if (strokes.length === 0) {
+                    page.refresh();
+                    updateHint();
+                    return;
+                }
+                strokes = [];
+                rebuild();
+                progress = Math.min(progress, sigil.frameCost);
+                hintOverride = 'cleared: the seed’s own sigil again';
+                page.refresh();
+                updateHint();
+            }
+
+            document.getElementById('clear').addEventListener('click', clear);
+            document.getElementById('undo').addEventListener('click', undo);
+
+            // A point joins the live stroke when it is far enough from the
+            // last one, up to the most a stroke keeps
+            function extend(x, y) {
+                const points = live.points;
+                const n = points.length;
+                const dx = x - points[n - 2];
+                const dy = y - points[n - 1];
+                if (dx * dx + dy * dy >= MIN_POINT_GAP * MIN_POINT_GAP && n / 2 < MAX_RAW_POINTS) {
+                    points.push(x, y);
+                }
+            }
+
+            function toPlot(event) {
+                return [(event.offsetX - view.x) / view.scale, (view.y - event.offsetY) / view.scale];
+            }
+
+            canvas.addEventListener('pointerdown', (event) => {
+                if ((event.pointerType === 'mouse' && event.button !== 0) || live) {
+                    return;
+                }
+                const [x, y] = toPlot(event);
+                if (x * x + y * y > START_RADIUS * START_RADIUS) {
+                    return;
+                }
+                if (strokes.length >= MAX_STROKES) {
+                    hintOverride = HINTS.full;
+                    updateHint();
+                    return;
+                }
+                canvas.setPointerCapture(event.pointerId);
+                pen.shown = false;
+                pen.down = false;
+                live = { pointer: event.pointerId, points: [x, y] };
+                hintOverride = '';
+                page.refresh();
+                updateHint();
+            });
+
+            canvas.addEventListener('pointermove', (event) => {
+                if (!live || live.pointer !== event.pointerId) {
+                    return;
+                }
+                const events = event.getCoalescedEvents ? event.getCoalescedEvents() : [];
+                for (const each of events.length > 0 ? events : [event]) {
+                    extend(...toPlot(each));
+                }
+                page.refresh();
+            });
+
+            function endPointer(event, keep) {
+                if (!live || live.pointer !== event.pointerId) {
+                    return;
+                }
+                const points = live.points;
+                live = null;
+                if (keep) {
+                    addStroke(points);
+                }
+                page.refresh();
+                updateHint();
+            }
+
+            canvas.addEventListener('pointerup', (event) => endPointer(event, true));
+            canvas.addEventListener('pointercancel', (event) => endPointer(event, false));
+
+            // The pen: the arrow keys draw what a pointer would
+
+            function movePen(dx, dy, fast) {
+                const stepSize = PEN_STEP * (fast ? PEN_FAST : 1);
+                let x = pen.x + dx * stepSize;
+                let y = pen.y + dy * stepSize;
+                const out = Math.sqrt(x * x + y * y);
+                if (out > PEN_RADIUS) {
+                    x *= PEN_RADIUS / out;
+                    y *= PEN_RADIUS / out;
+                }
+                pen.x = x;
+                pen.y = y;
+                pen.shown = true;
+                hintOverride = '';
+                if (pen.down && live) {
+                    extend(x, y);
+                }
+                page.refresh();
+                updateHint();
+            }
+
+            function penDown() {
+                if (strokes.length >= MAX_STROKES) {
+                    hintOverride = HINTS.full;
+                    updateHint();
+                    return;
+                }
+                pen.down = true;
+                live = { pointer: 'pen', points: [pen.x, pen.y] };
+                hintOverride = '';
+                page.refresh();
+                updateHint();
+            }
+
+            function penUp() {
+                pen.down = false;
+                if (live && live.pointer === 'pen') {
+                    const points = live.points;
+                    live = null;
+                    addStroke(points);
+                }
+                page.refresh();
+                updateHint();
+            }
+
+            // Drawing
+
+            function hsl({ h, s, l }, alpha) {
+                return `hsla(${h}, ${s}%, ${l}%, ${alpha})`;
+            }
+
+            // The seal fills the space between the header and the bar
+            function fitView() {
+                const { width, height } = page;
+                const top = page.header.offsetHeight + 14;
+                const bottom = page.bar.offsetHeight + 18;
+                const side = 12;
+                const fitWidth = Math.max(width - side * 2, 1);
+                const fitHeight = Math.max(height - top - bottom, 1);
+                view.scale = Math.min(fitWidth, fitHeight) / 2;
+                view.x = width / 2;
+                view.y = top + fitHeight / 2;
+            }
+
+            function toScreen(x, y) {
+                return [view.x + x * view.scale, view.y - y * view.scale];
+            }
+
+            // One group's polyline, each of its copies traced to fraction
+            // of its length, into g's current path
+            function tracePath(g, group, fraction) {
+                const { points, lengths, transforms } = group;
+                const count = points.length / 2;
+                const target = lengths[count - 1] * fraction;
+                for (const [a, b, c, d] of transforms) {
+                    let [sx, sy] = toScreen(a * points[0] + b * points[1], c * points[0] + d * points[1]);
+                    g.moveTo(sx, sy);
+                    for (let i = 1; i < count; i++) {
+                        let x = points[2 * i];
+                        let y = points[2 * i + 1];
+                        if (lengths[i] > target) {
+                            const span = lengths[i] - lengths[i - 1];
+                            const t = span === 0 ? 0 : (target - lengths[i - 1]) / span;
+                            x = points[2 * i - 2] + (x - points[2 * i - 2]) * t;
+                            y = points[2 * i - 1] + (y - points[2 * i - 1]) * t;
+                            [sx, sy] = toScreen(a * x + b * y, c * x + d * y);
+                            g.lineTo(sx, sy);
+                            break;
+                        }
+                        [sx, sy] = toScreen(a * x + b * y, c * x + d * y);
+                        g.lineTo(sx, sy);
+                    }
+                }
+            }
+
+            // A group's marks, at every copy of their points, turned with
+            // their copies, in screen pixels. Everything filled goes in one
+            // path and everything stroked in another, so hundreds of marks
+            // cost two draws.
+            function paintMarks(g, group, unit) {
+                const fills = new Path2D();
+                const lines = new Path2D();
+                const circle = (path, x, y, r) => {
+                    path.moveTo(x + r, y);
+                    path.arc(x, y, r, 0, Math.PI * 2);
+                };
+                for (const mark of group.marks) {
+                    for (const [a, b, c, d] of group.transforms) {
+                        const scale = Math.sqrt(Math.abs(a * d - b * c));
+                        const [x, y] = toScreen(a * mark.x + b * mark.y, c * mark.x + d * mark.y);
+                        const ux = a * mark.dx + b * mark.dy;
+                        const uy = -(c * mark.dx + d * mark.dy);
+                        const length = Math.hypot(ux, uy) || 1;
+                        const dx = ux / length;
+                        const dy = uy / length;
+                        const size = Math.max(1.6, MARK_SIZE * view.scale * mark.size * scale);
+
+                        switch (mark.kind) {
+                            case 'dot':
+                                circle(fills, x, y, size * 0.45);
+                                break;
+                            case 'ring':
+                                circle(lines, x, y, size * 0.65);
+                                break;
+                            case 'eye':
+                                circle(lines, x, y, size * 0.8);
+                                circle(fills, x, y, size * 0.3);
+                                break;
+                            case 'bar':
+                                lines.moveTo(x - dy * size, y + dx * size);
+                                lines.lineTo(x + dy * size, y - dx * size);
+                                break;
+                            case 'fork': {
+                                // Two prongs, each about 35° off the stroke's way
+                                const c35 = 0.819;
+                                const s35 = 0.574;
+                                for (const side of [-1, 1]) {
+                                    const px = dx * c35 - dy * s35 * side;
+                                    const py = dy * c35 + dx * s35 * side;
+                                    lines.moveTo(x, y);
+                                    lines.lineTo(x + px * size * 1.3, y + py * size * 1.3);
+                                }
+                                break;
+                            }
+                            default: {
+                                // A cross, turned an eighth from the stroke's way
+                                const r = size * 0.75;
+                                const px = (dx - dy) * 0.7071;
+                                const py = (dy + dx) * 0.7071;
+                                lines.moveTo(x - px * r, y - py * r);
+                                lines.lineTo(x + px * r, y + py * r);
+                                lines.moveTo(x + py * r, y - px * r);
+                                lines.lineTo(x - py * r, y + px * r);
+                            }
+                        }
+                    }
+                }
+                g.fillStyle = hsl(colors.mark, 0.95);
+                g.strokeStyle = hsl(colors.mark, 0.95);
+                g.lineWidth = unit * 1.3;
+                g.fill(fills);
+                g.stroke(lines);
+            }
+
+            // One group, traced to fraction: the frame thin and quiet, a
+            // stroke as a soft halo and then its line, and its marks once it
+            // is traced in full. It sets every context state it uses.
+            function paintGroup(g, group, fraction) {
+                const unit = Math.max(0.7, view.scale / 220);
+                g.lineCap = 'round';
+                g.lineJoin = 'round';
+                if (group.kind !== 'stroke') {
+                    g.beginPath();
+                    tracePath(g, group, fraction);
+                    g.strokeStyle = hsl(colors.frame, group.kind === 'polygon' ? 0.55 : 0.9);
+                    g.lineWidth = unit * (group.kind === 'tick' ? 1.1 : 0.9);
+                    g.stroke();
+                    return;
+                }
+                if (!group.tap) {
+                    const weight = group.echo === 0 ? 1 : group.echo === 1 ? 0.62 : 0.4;
+                    g.beginPath();
+                    tracePath(g, group, fraction);
+                    // The halo only under the stroke itself: under the
+                    // echoes it barely shows, and a wide stroke is what a
+                    // frame spends most on
+                    if (group.echo === 0) {
+                        g.strokeStyle = hsl(colors.ink, 0.07);
+                        g.lineWidth = unit * 7;
+                        g.stroke();
+                    }
+                    g.strokeStyle = hsl(colors.ink, 0.35 + 0.6 * weight);
+                    g.lineWidth = Math.max(0.8, unit * 2.2 * weight);
+                    g.stroke();
+                }
+                if (fraction >= 1) {
+                    paintMarks(g, group, unit);
+                }
+            }
+
+            // The background and the seal: where a stroke can start
+            function paintBase(g) {
+                g.globalCompositeOperation = 'source-over';
+                g.fillStyle = BACKGROUND;
+                g.fillRect(0, 0, page.width, page.height);
+                g.beginPath();
+                g.arc(view.x, view.y, START_RADIUS * view.scale, 0, Math.PI * 2);
+                g.fillStyle = 'rgba(232, 230, 227, 0.022)';
+                g.fill();
+            }
+
+            // The groups traced in full are a prefix of the sigil, because
+            // they are traced in order. Each is painted once, into a canvas
+            // kept off screen, so a frame costs the one group being traced
+            // and what is drawn over the picture, however big the sigil is.
+            // The cache always paints the same groups in the same order, so
+            // the picture is the same whichever way it was reached.
+            const cache = document.createElement('canvas');
+            const cacheCtx = cache.getContext('2d', { alpha: false });
+            const cached = { sigil: null, colors: null, scale: 0, upTo: 0 };
+
+            function paintCache() {
+                if (cache.width !== canvas.width || cache.height !== canvas.height
+                    || cached.sigil !== sigil || cached.colors !== colors || cached.scale !== view.scale) {
+                    cache.width = canvas.width;
+                    cache.height = canvas.height;
+                    cacheCtx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+                    paintBase(cacheCtx);
+                    cached.sigil = sigil;
+                    cached.colors = colors;
+                    cached.scale = view.scale;
+                    cached.upTo = 0;
+                }
+                const { groups } = sigil;
+                while (cached.upTo < groups.length && traced(groups[cached.upTo], progress) >= 1) {
+                    paintGroup(cacheCtx, groups[cached.upTo], 1);
+                    cached.upTo += 1;
+                }
+            }
+
+            function draw(overlay = true) {
+                paintCache();
+                ctx.save();
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.drawImage(cache, 0, 0);
+                ctx.restore();
+
+                // The group being traced, if any
+                const next = sigil.groups[cached.upTo];
+                if (next) {
+                    const fraction = traced(next, progress);
+                    if (fraction > 0) {
+                        paintGroup(ctx, next, fraction);
+                    }
+                }
+
+                const unit = Math.max(0.7, view.scale / 220);
+                const drawing = overlay && (live !== null || pen.shown);
+                if (drawing && page.params.order > 0) {
+                    drawLattice();
+                }
+                if (overlay && live) {
+                    drawLive(unit);
+                }
+                if (overlay && pen.shown) {
+                    drawPen();
+                }
+            }
+
+            // The rings and spokes a stroke is pulled toward, while drawing,
+            // as bright as the pull is strong
+            function drawLattice() {
+                const grid = sigil.lattice.points;
+                const r = Math.max(1, view.scale / 260);
+                ctx.beginPath();
+                for (let i = 0; i < grid.length; i += 2) {
+                    const [x, y] = toScreen(grid[i], grid[i + 1]);
+                    ctx.moveTo(x + r, y);
+                    ctx.arc(x, y, r, 0, Math.PI * 2);
+                }
+                ctx.fillStyle = `rgba(232, 230, 227, ${0.1 + 0.3 * page.params.order})`;
+                ctx.fill();
+            }
+
+            // The stroke being drawn, already repeated as the sigil will
+            // repeat it, before the rules shape it
+            function drawLive(unit) {
+                const points = live.points;
+                const transforms = symmetryTransforms(page.params.symmetry, page.params.mirror === 1);
+                ctx.beginPath();
+                for (const [a, b, c, d] of transforms) {
+                    for (let i = 0; i < points.length; i += 2) {
+                        const [x, y] = toScreen(a * points[i] + b * points[i + 1], c * points[i] + d * points[i + 1]);
+                        if (i === 0) {
+                            ctx.moveTo(x, y);
+                        } else {
+                            ctx.lineTo(x, y);
+                        }
+                    }
+                }
+                ctx.strokeStyle = 'rgba(232, 230, 227, 0.45)';
+                ctx.lineWidth = Math.max(1, unit * 1.4);
+                ctx.stroke();
+            }
+
+            // The pen: a ring, filled while it is down
+            function drawPen() {
+                const [x, y] = toScreen(pen.x, pen.y);
+                ctx.beginPath();
+                ctx.arc(x, y, 7, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(232, 230, 227, 0.85)';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(x, y, pen.down ? 3.5 : 1.5, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(232, 230, 227, 0.85)';
+                ctx.fill();
+            }
+
+            function updateReadout() {
+                const { symmetry, mirror } = page.params;
+                const what = strokes.length === 0
+                    ? 'the seed’s glyph'
+                    : `${strokes.length} ${strokes.length === 1 ? 'stroke' : 'strokes'}`;
+                readoutEl.textContent = `${what} · ${symmetry}-fold${mirror === 1 ? ', mirrored' : ''} · ${sigil.lines} lines, ${sigil.marks} marks`;
+            }
+
+            // The answer to the visitor's last action comes first, then the
+            // pen's keys while it shows, then what to do next
+            function updateHint() {
+                if (hintOverride) {
+                    hintEl.textContent = hintOverride;
+                } else if (pen.shown) {
+                    hintEl.textContent = pen.down ? HINTS.penDown : HINTS.pen;
+                } else {
+                    hintEl.textContent = strokes.length === 0 ? HINTS.seed : HINTS.drawn;
+                }
+            }
+
+            page.start();
+            updateHint();
+        })();
+    </script>
+</body>
+</html>
