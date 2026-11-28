@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const { create, formatParam, fromSlider, toSlider } = require('./engine-page.js');
 const attractor = require('../strange-attractor/sim.js');
 const garden = require('../artificial-garden/sim.js');
+const sigil = require('../sigil-laboratory/sim.js');
 
 // How each page showed its sliders' values before they shared this code
 function attractorFormat(spec, value) {
@@ -77,6 +78,15 @@ test('places overrides the step, and a whole step shows a whole number', () => {
     assert.equal(formatParam({ step: 0.001 }, 0.012), '0.012');
     assert.equal(formatParam({ step: 10 }, 240), '240');
     assert.equal(formatParam({ log: true, step: 0.1 }, 0.000123456), '0.00012');
+});
+
+test('a parameter that names its values shows the name, and a value without one its number', () => {
+    const spec = { min: 0, max: 1, step: 1, names: ['off', 'on'] };
+    assert.equal(formatParam(spec, 0), 'off');
+    assert.equal(formatParam(spec, 1), 'on');
+    assert.equal(formatParam({ min: 1, max: 3, step: 1, names: ['one', 'two'] }, 3), '3');
+    assert.equal(formatParam(sigil.PARAMS.mirror, 1), 'on');
+    assert.equal(formatParam(sigil.PARAMS.symmetry, 6), '6');
 });
 
 test('node gets the helpers without a page to run on', () => {
