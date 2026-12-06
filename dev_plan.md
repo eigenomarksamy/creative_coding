@@ -5,8 +5,9 @@ the one dev plan for `creative_coding` (this repo). its work runs in lanes, whic
 - **worlds and engines (CC)** grows the repo from a gallery grouped by toolkit into a collection of interactive generative engines. each engine explores one visual language, mathematical system, or idea, and visitors can watch it, steer it, or build with it.
 - **seven levels (SL)** makes the static art behind the seven reading tracks: 49 level images and 2 connection diagrams.
 - **ecosystem onboarding (EO)** makes the repo discoverable and coordinated in the eigenomar ecosystem, without changing how it is built or delivered.
+- **quality (QA)** puts every part of the repo under test, and runs the tests on every pull request.
 
-**reading guide.** §0 is the state of every lane, the queue of tickets to pick up next, and how to add work. §1 describes the repo as it is. §2 and §3 are the rules and vocabulary that every lane uses. §4 holds the lanes and their tickets: §4.1 worlds and engines, §4.2 seven levels, §4.3 ecosystem onboarding. §5 is the checklist each ticket must pass. §6 records the design decisions. §7 is the backlog. the log at the bottom records what has shipped, in every lane.
+**reading guide.** §0 is the state of every lane, the queue of tickets to pick up next, and how to add work. §1 describes the repo as it is. §2 and §3 are the rules and vocabulary that every lane uses. §4 holds the lanes and their tickets: §4.1 worlds and engines, §4.2 seven levels, §4.3 ecosystem onboarding, §4.4 quality. §5 is the checklist each ticket must pass. §6 records the design decisions. §7 is the backlog. the log at the bottom records what has shipped, in every lane.
 
 ---
 
@@ -19,9 +20,10 @@ the work runs in lanes. each lane has its own ticket prefix, ticket table and or
 | worlds and engines | CC | interactive generative engines, and world-based discovery in the gallery | §4.1 | none: every ticket is done, and milestone 1 is complete (2026-11-28, merged in `168a7ec`). new engines wait in §7 | CC1, CC2, CC3, CC12 (2026-11-03), CC4, CC14 (2026-11-05), CC5, CC13 (2026-11-07), CC11a (2026-11-18), CC6, CC7, CC11b (2026-11-24), CC8a, CC8b, CC16 (2026-11-25), CC15 (2026-11-27), CC9, CC10 (2026-11-28) |
 | seven levels | SL | static pycairo art for the seven reading tracks | §4.2 | SL5 (sound), whose need, SL3, is done, and which comes after SL4, done. the universe and chaos tracks' fourteen images are in the registry's folder, with information.3 from SL3's pilot | SL0 (2026-11-13), SL1 (2026-11-14), SL2, SL3 (2026-11-19), SL4 (2026-11-20) |
 | ecosystem onboarding | EO | the repo's place in the eigenomar ecosystem: a manifest, the shared Claude rules, issues in the ecosystem's Project, and the portability gaps | §4.3 | none ready: EO11 and EO12 wait on the ecosystem's standards in `meta-eigenomar` | EO1, EO4 (2026-11-12), EO2, EO3, EO9, EO8 (2026-11-13), EO5, EO6, EO7, EO10 (2026-11-14) |
+| quality | QA | tests for every sketch and the gallery's build, and the CI that runs them on every pull request | §4.4 | QA1, which needs nothing | none yet |
 
 - **milestone 1** (worlds and engines): CC5, CC7 and CC10 are published, giving three engines in three worlds (dynamical, organic, mystic), built on the CC2–CC3 taxonomy. **done on 2026-11-28:** CC9 (`32aa330`) and CC10 (`649dc18`) reached `main` together in `168a7ec`, and the gallery deployed them.
-- **scope of this repo:** CC1–CC16 (the owner approved CC12 on 2026-11-03, asked for CC13 and CC14 on 2026-11-04, for CC15 on 2026-11-20, and for CC16 on 2026-11-24) and SL0–SL11.
+- **scope of this repo:** CC1–CC16 (the owner approved CC12 on 2026-11-03, asked for CC13 and CC14 on 2026-11-04, for CC15 on 2026-11-20, and for CC16 on 2026-11-24), SL0–SL11, and QA1 (asked for on 2026-12-06).
 - **repos:** this repo is the home of every engine, algorithm, renderer, control and gallery page, served at `gallery.eigenomar.com` (§1), and `eigenomar.com` presents it under art and links to it, never copying its code (shared decision SD1).
 - **tracking link:** [this file on GitHub](https://github.com/eigenomarksamy/creative_coding/blob/main/dev_plan.md) is the one link for following this work from other repos. it shows what is pushed to `main`. keep no copy of this plan anywhere else, because a copy can drift. confidential work is the exception: it never goes in this file, and the ecosystem's shared rules say where it goes (adding work, below).
 - **between the lanes:** SL1 needs CC14, which is done, and no CC ticket needs an SL ticket. the open tickets of both lanes meet in `build_gallery.py` (SL1's registry, and CC7 or CC10 only if they need new vocabulary, since CC5's scan lists a new engine folder by itself), the README and this file.
@@ -31,7 +33,7 @@ the work runs in lanes. each lane has its own ticket prefix, ticket table and or
 
 1. ~~should this plan stay public?~~ no: `.assetsignore` excludes `*dev_plan.md` since 2026-11-03, so the plan leaves the site on the next deploy. it is still readable in the public GitHub repo. `CLAUDE.md` and `.claude/` followed on 2026-11-05, when the owner asked for them to be excluded too.
 2. ~~approve CC12?~~ approved on 2026-11-03 and done.
-3. ~~add `node --test &&` to the start of the Cloudflare build command?~~ no, decided by the owner on 2026-11-05. tests stay local, so run `node --test` before pushing.
+3. ~~add `node --test &&` to the start of the Cloudflare build command?~~ no, decided by the owner on 2026-11-05. tests stay local, so run `node --test` before pushing. **revisited on 2026-12-06** by the owner: `main` accepts outside changes only through a pull request, so the tests run in CI on every pull request, and cover the sketches and the gallery's build too. QA1 does it, and replaces this answer when it is done.
 
 ### queue
 
@@ -87,12 +89,15 @@ flowchart TD
     EO12["EO12 the SCM strategy"]
     EO14["EO14 the backlog in GitHub issues"]
   end
+  subgraph QAL["quality (QA)"]
+    QA1["QA1 tests and CI on every pull request"]
+  end
   CC14 --> SL1
 
   classDef done fill:#e5f4e4,stroke:#2e7d32,color:#1b3a1d
   classDef next fill:#e7f1fb,stroke:#1565c0,stroke-width:2px,color:#0d2b4e
   class CC12,CC2,CC3,CC4,CC14,CC5,CC11a,CC6,CC7,CC11b,CC8a,CC8b,CC16,CC15,CC9,CC10,SL0,SL1,SL2,SL3,SL4,EO1,EO4,EO2,EO3,EO9,EO8,EO5,EO6,EO7,EO10 done
-  class SL5 next
+  class SL5,QA1 next
 ```
 
 green is done, and blue is the next ticket in each lane.
@@ -130,6 +135,10 @@ the queue changes the original order in two ways. CC11 is split, so share links 
 #### ecosystem onboarding (EO)
 
 **any time:** no EO ticket touches the gallery's code, so each one fits between any two steps of the other lanes, as CC13 did. EO5, EO6, EO7 and EO10 are done (2026-11-14). EO8 needs EO4, which is done, and its other needs are outside this repo, as §4.3 says. EO11 and EO12 each wait on a standard in `meta-eigenomar`, and touch no gallery code until EO12's workflow, if the strategy adds one.
+
+#### quality (QA)
+
+**any time:** QA1 adds tests and a workflow, and changes no sketch, engine or gallery page, so it fits between any two steps of the other lanes. it touches `dev.py`, so it runs on its own, not alongside a ticket that changes `dev.py`.
 
 ### adding work
 
@@ -1196,6 +1205,29 @@ the repo's place in the eigenomar ecosystem, a set of independent repos coordina
 3. ~~EO7: is any WSL clone left?~~ one was. it held nothing that isn't on GitHub, and no one works in it now (EO7's needs).
 4. ~~EO7: should anything run `node --test` on Linux?~~ no. the owner accepts the gap, as "Linux" above says.
 
+### 4.4 quality (QA)
+
+every part of the repo under test, run on every pull request. added on 2026-12-06 at the owner's request: `main` accepts outside changes only through a pull request, and a pull request is safe to merge only once its checks have run the tests. until now the tests ran locally only, and covered only the canvas pieces (§0, question 3).
+
+| ID | ticket | size | needs | status |
+|---|---|---|---|---|
+| QA1 | tests for every sketch and the gallery's build, run on every pull request | m | none | todo |
+
+<a id="qa1"></a>
+#### QA1 · tests for every sketch and the gallery's build, run on every pull request · m
+
+- **why:** `node --test` covers the canvas pieces' simulations and the shared page code. nothing tests the 91 files of `cc_pygame`, the 63 of `cc_pycairo`, or `build_gallery.py`, whose output Cloudflare deploys on every push to `main`. `main` now accepts outside changes only through a pull request, and that pull request's checks have to run the tests. this replaces the owner's earlier choice to keep the tests local with no CI (§0, question 3), and the Linux gap §4.3 accepted on 2026-11-12.
+- **do:**
+  - a smoke test for each pycairo and pygame sketch. each one renders a frame or an image headless, with a fixed seed, to a temporary folder, and fails on an exception, an empty image or the wrong size. pygame runs with `SDL_VIDEODRIVER=dummy`.
+  - a test of `build_gallery.py`. it builds into a temporary folder, and every entry the gallery lists has its page and its assets, with no broken internal links.
+  - `python dev.py test` runs these tests along with `node --test`, and `python dev.py check` runs them before the build.
+  - `.github/workflows/ci.yml` runs `python dev.py check` on every push and on every pull request to `main`, on `ubuntu-latest`, with its job summary. its job is a required check of `main`'s ruleset.
+- **needs:** nothing.
+- **done when:**
+  - [ ] `python dev.py check` runs every sketch's smoke test, the gallery build's test and `node --test`, and passes on Windows and on Linux.
+  - [ ] a pull request to `main` runs the workflow and passes, and the ruleset lists its job as required.
+  - [ ] §0's question 3, §4.3's "stays as it is" and Linux notes, the README's commands, `CLAUDE.md` and `project.yaml`'s `delivery.ci` say what CI runs.
+
 ---
 
 ## 5. definition of done
@@ -1351,3 +1383,4 @@ the ticket column names a ticket, a lane for a note about a whole lane, or none.
 | 2026-11-28 | CC9 | sigil laboratory core done, in `canvas/sigil-laboratory/`, on CC8's conventions. strokes drawn inside a seal go through fixed rules, economy, order (a pull toward a polar lattice), variation by the seed, symmetry 1–12, mirror, echoes and ornament, and with none drawn the seed draws a glyph of its own, so a link always shows a sigil. a new seed keeps the strokes and gives another variant, reproducible. turns come from a fixed polynomial, so the same strokes, seed and rules give the same sigil in node and Chrome, bit for bit. arrow keys and enter draw with a pen. share links and save image come with CC8's page code. `engine-page.js` gained two optional features, named slider values and a `linkApplied` hook, and the README lists them. finished lines are painted once off screen, so drawing over the busiest sigil costs 2 ms a frame. 27 new tests pass, 124 in all, 78 checks pass in headless Chrome from `file://` and over http, and the build lists it with 275 items, so it merges with CC10. not tried on a real phone. from a session in `meta-eigenomar` |
 | 2026-11-28 | CC10 | sigil laboratory published, on the branch with CC9, which completes milestone 1 once it reaches `main`. six curated presets on keys 1–6, star and whorl new. ornament's default down to 0.3, so about 40% fewer marks. heavier lines the fewer copies a stroke has. echoes traced with their stroke, so the slowest re-trace takes about 18 s instead of 33. the about panel presents the lab as a study, its symbols invented, not taken from any tradition. 124 tests pass, and 242 checks in Chromium, Firefox and WebKit, where the sigils equal node's bit for bit. from a session in `meta-eigenomar` |
 | 2026-11-28 | none | CC9 and CC10 reached `main` together in `168a7ec` and deployed, so milestone 1 is complete: three engines in three worlds. their issues are closed, and the CC lane has no open ticket. from a session in `meta-eigenomar` |
+| 2026-12-06 | QA | the quality lane and QA1 added at the owner's request: tests for every sketch and the gallery's build, run in CI on every pull request, now that `main` accepts outside changes only through a pull request. it revisits §0's question 3. its issue is [#28](https://github.com/eigenomarksamy/creative_coding/issues/28). from a session in `meta-eigenomar` |
