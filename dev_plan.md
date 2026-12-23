@@ -18,7 +18,7 @@ the work runs in lanes. each lane has its own ticket prefix, ticket table and or
 | lane | prefix | what it builds | tickets | next | done |
 |---|---|---|---|---|---|
 | worlds and engines | CC | interactive generative engines, and world-based discovery in the gallery | §4.1 | none: every ticket is done, and milestone 1 is complete (2026-11-28, merged in `168a7ec`). new engines wait in §7 | CC1, CC2, CC3, CC12 (2026-11-03), CC4, CC14 (2026-11-05), CC5, CC13 (2026-11-07), CC11a (2026-11-18), CC6, CC7, CC11b (2026-11-24), CC8a, CC8b, CC16 (2026-11-25), CC15 (2026-11-27), CC9, CC10 (2026-11-28) |
-| seven levels | SL | static pycairo art for the seven reading tracks | §4.2 | SL5 (sound), whose need, SL3, is done, and which comes after SL4, done. the universe and chaos tracks' fourteen images are in the registry's folder, with information.3 from SL3's pilot | SL0 (2026-11-13), SL1 (2026-11-14), SL2, SL3 (2026-11-19), SL4 (2026-11-20) |
+| seven levels | SL | static pycairo art for the seven reading tracks | §4.2 | SL5 (sound), whose need, SL3, is done, and which comes after SL4, done. the universe and chaos tracks' fourteen images and the two connection diagrams are in the registry's folder, with information.3 from SL3's pilot | SL0 (2026-11-13), SL1 (2026-11-14), SL2, SL3 (2026-11-19), SL4 (2026-11-20), SL10 (2026-12-23) |
 | ecosystem onboarding | EO | the repo's place in the eigenomar ecosystem: a manifest, the shared Claude rules, issues in the ecosystem's Project, and the portability gaps | §4.3 | none ready: EO11 and EO12 wait on the ecosystem's standards in `meta-eigenomar` | EO1, EO4 (2026-11-12), EO2, EO3, EO9, EO8 (2026-11-13), EO5, EO6, EO7, EO10 (2026-11-14) |
 | quality | QA | tests for every sketch and the gallery's build, and the CI that runs them on every pull request | §4.4 | QA1, which needs nothing | none yet |
 
@@ -96,7 +96,7 @@ flowchart TD
 
   classDef done fill:#e5f4e4,stroke:#2e7d32,color:#1b3a1d
   classDef next fill:#e7f1fb,stroke:#1565c0,stroke-width:2px,color:#0d2b4e
-  class CC12,CC2,CC3,CC4,CC14,CC5,CC11a,CC6,CC7,CC11b,CC8a,CC8b,CC16,CC15,CC9,CC10,SL0,SL1,SL2,SL3,SL4,EO1,EO4,EO2,EO3,EO9,EO8,EO5,EO6,EO7,EO10 done
+  class CC12,CC2,CC3,CC4,CC14,CC5,CC11a,CC6,CC7,CC11b,CC8a,CC8b,CC16,CC15,CC9,CC10,SL0,SL1,SL2,SL3,SL4,SL10,EO1,EO4,EO2,EO3,EO9,EO8,EO5,EO6,EO7,EO10 done
   class SL5,QA1 next
 ```
 
@@ -130,7 +130,7 @@ the queue changes the original order in two ways. CC11 is split, so share links 
 
 **one at a time:** SL0 → SL1 → SL2 → SL3 → SL4 → SL5 → SL6 → SL7 → SL8 → SL9 → SL10 → SL11.
 
-**in parallel:** SL3 can run alongside SL1 and SL2, because it touches only `cc_pycairo/`. SL10 can run alongside SL7–SL9, because it needs only the graph drawing from SL6. the track order from SL5 on is a choice made for reuse, not a hard dependency, so a track can jump the queue if the site needs it, at the cost of rebuilding what it would have reused. §4.2.2 explains the order.
+**in parallel:** SL3 can run alongside SL1 and SL2, because it touches only `cc_pycairo/`. SL10 was planned to run alongside SL7–SL9, after SL6's graph drawing, and was done ahead of SL5 on 2026-12-23, so SL6's graph images start from its drawing instead. the track order from SL5 on is a choice made for reuse, not a hard dependency, so a track can jump the queue if the site needs it, at the cost of rebuilding what it would have reused. §4.2.2 explains the order.
 
 #### ecosystem onboarding (EO)
 
@@ -758,7 +758,7 @@ sizes and the "needs" column work as in §4.
 | SL7 | information | m | SL3, after SL6 | todo |
 | SL8 | communication | l | SL3, after SL7 | todo |
 | SL9 | play | m | SL3, after SL8 | todo |
-| SL10 | connections | m | SL0, SL1, after SL6 | todo |
+| SL10 | connections | m | SL0, SL1, after SL6 | done |
 | SL11 | close-out | s | SL4–SL10 | todo |
 
 #### 4.2.1 how the work fits this repo
@@ -780,7 +780,7 @@ the seven levels package, the briefs and example data that SL0 works from, said 
 
 **measured on 2026-11-04,** in WSL: all 7 cosmos scripts re-render byte-identical to their committed PNGs, which makes the universe migration safe. six of them took 0.7 to 7.9 seconds each in pure Python, so a full render at full size is fast enough to iterate on, and no preview mode is needed.
 
-**the style, agreed at SL3's review (2026-11-19).** `cc_pycairo/seven_levels_kit.py` holds the shared drawing: `mix`, `glow`, `polyline`, `luminous`, `contour`, `background` and `vignette`. each takes the cairo context first and leaves its operator as it found it. the kit is additive from here (SL3). SL4 added four helpers at their second use, none of which changes a shipped image: `rk4`, one fixed step for any state that adds like a vector, such as a whole ensemble in a numpy array, `axes`, a phase-plane frame, `blur`, a gaussian blur by FFT, and `raster`, which paints a computed numpy image. cairo rounds a very faint stroke to nothing, even on a float surface, so a picture made of hundreds of faint marks, such as a density, is summed in numpy and painted once with `raster`.
+**the style, agreed at SL3's review (2026-11-19).** `cc_pycairo/seven_levels_kit.py` holds the shared drawing: `mix`, `glow`, `polyline`, `luminous`, `contour`, `background` and `vignette`. each takes the cairo context first and leaves its operator as it found it. the kit is additive from here (SL3). SL4 added four helpers at their second use, none of which changes a shipped image: `rk4`, one fixed step for any state that adds like a vector, such as a whole ensemble in a numpy array, `axes`, a phase-plane frame, `blur`, a gaussian blur by FFT, and `raster`, which paints a computed numpy image. SL10 added `hex_rgb`, which reads a registry color such as a track's, used by both connection diagrams. cairo rounds a very faint stroke to nothing, even on a float surface, so a picture made of hundreds of faint marks, such as a density, is summed in numpy and painted once with `raster`.
 
 | topic | agreed |
 |---|---|
@@ -793,7 +793,7 @@ the seven levels package, the briefs and example data that SL0 works from, said 
 
 **size:** at the cosmos average of 2.1 MB, the 44 new images and the 7 copies add about 105 MB to the 519 MB in `cc_pycairo/gen/`. every file stays far under Workers' 25 MiB limit.
 
-**the script shape.** every script follows the cosmos shape: module-level code, run from the repo root, one literal output path. `SEED` is 100 × the track's position plus the level, so sound.3 is 303, using time 2, sound 3, information 4, chaos 5, communication 6, play 7.
+**the script shape.** every script follows the cosmos shape: module-level code, run from the repo root, one literal output path. `SEED` is 100 × the track's position plus the level, so sound.3 is 303, using time 2, sound 3, information 4, chaos 5, communication 6, play 7. the two diagrams take position 8: `connections_meta` is 801 and `connections_atomic` 802.
 
 ```python
 import math
@@ -919,7 +919,7 @@ checked by script on 2026-11-04. the good news first: tracks, nodes, 21 meta pai
 | 1 | all 51 `path` values and `base_path` start with `pycairo/` | drop them, since they're derived from `cc_pycairo/` | SL0 |
 | 2 | the 6 journeys are only in brief 08, not in the data | add a `journeys` list to the connections file | SL0 |
 | 3 | 9 of the journeys' 27 steps cross tracks with no bridge in the data (10 more stay inside one track) | give each step its own reason in `journeys`, leaving the 49 curated edges alone. the owner may prefer to change the journeys | SL0 |
-| 4 | information/chaos is one of the 10 emphasized meta links, but has no atomic bridge. universe/play, time/communication and time/play have none either | it was the owner's to decide whether to add a bridge for information/chaos. brief 08 asks for exactly 49, so that needs its count changed | SL0 |
+| 4 | information/chaos is one of the 10 emphasized meta links, but has no atomic bridge. universe/play, time/communication and time/play have none either | it was the owner's to decide whether to add a bridge for information/chaos. brief 08 asks for exactly 49, so that needs its count changed. decided on 2026-12-23: no bridge, so the 49 stay (Q12) | SL0, SL10 |
 | 5 | no track has a signature color, though brief 08 expects one and accents repeat across tracks (violet 4 times, turquoise 3) | choose seven colors for the registry, and confirm them at the pilot review | SL0 |
 | 6 | the manifest's filenames, and the naming contract and migration table in brief 09, use level labels. the manifest also carries `book` and `author` | use the stems in §4.2.2 and SL2, and drop both fields | SL0 |
 | 7 | 14 of the 35 connected pairs are mirrored, so 49 directed edges are only 35 lines | draw 35 lines, marking the mirrored ones as two-way. keep all 49 in the data, since each direction has its own question | SL10 |
@@ -1032,6 +1032,15 @@ checked by script on 2026-11-04. the good news first: tracks, nodes, 21 meta pai
   - both read `seven_levels_connections.json`, so the picture can't drift from the data.
 - **from SL0:** `strong` marks brief 08's ten emphasized meta links, and `journeys` holds its six pathways, which the atomic drawing can emphasize. the owner hasn't decided whether information/chaos gets an atomic bridge (§4.2.3, 4), which would change brief 08's count of 49 edges. decide before drawing.
 - **done when:** both are deterministic and readable at full size, both show directly on the 7 levels page, and the atomic drawing stays legible rather than becoming a hairball.
+- **result (2026-12-23):** both diagrams, reviewed by the owner, reached `main` in `852ebb0` and deployed. both URLs return PNGs identical to the committed files, and the deployed manifest lists both as `generated` at 1600×2000, 17 of 51 in all. the owner decided before drawing: no information/chaos bridge (Q12), 1600×2000 like the tracks (Q13) and no text in either image (Q14).
+  - **connections_meta** (seed 801): seven anchors on a circle, in reading order clockwise from universe at the top, each a constellation of seven stars on a small regular heptagon, growing from level 1 to 7. all 21 links are straight lines fading from one track's color to the other's, and the ten `strong` links are brighter and wider. a heptagon's chords never pass nearer its centre than 0.22 of its radius, so the centre stays open and no track is the hub. renders in under a second.
+  - **connections_atomic** (seed 802): a seeded force layout, repulsion between all 49 levels, a pull to each level's place, springs between consecutive levels and along every bridge, 900 cooling steps. each track is an arc of one ring, in the meta diagram's order, and after every step its levels are put back in order clockwise and near the ring. a first version on spokes from the centre was the hairball the ticket warned of, because bridges crossed other tracks. on the ring every bridge is a chord, which can't. renders in about 1.5 seconds.
+  - **the bridges:** 49 directed bridges as 35 lines (§4.2.3, 7), one-way with an arrowhead at the target and two-way with one at each end. the type is the stroke pattern, mechanism solid, foundation double, application dashed, analogy dotted, tension zigzag and distinction ticked, and each half of a two-way line carries its own direction's type, since two of the 14 pairs differ (sound.4/time.2 and communication.3/information.3). the lines are neutral, as brief 08 asks, rather than six more hues beside the seven track colors, so the pattern alone tells the type.
+  - **the journeys:** all six glow as warm bands. their 8 steps that are bridges are drawn warm and bright, and the other 19, inside one track or across tracks with no bridge, are only the band, so none can be read as a bridge.
+  - **the track colors** are drawn in both diagrams, as brief 08 asks. they are the exception to §4.2.1's rule that a track's color belongs to the gallery and the site.
+  - **the build:** a diagram may set `world`, `worlds`, `systems` and `concept`, checked as a track's are, and one that sets none still builds as unclassified. both are `geometric`, with `cosmic` second, and `procedural-geometry`, the atomic one with `particle-fields` too. a wrong world, an unknown system and a duplicated world each failed the build. the README says so.
+  - **for SL6:** the arrowheads, patterns and chords are in `connections_atomic.py`, not the kit. time.5 and time.6 start from them, and they join the kit at that second use.
+  - each image renders byte-identical a second time on Windows, and both have `alt`, `caption` and their taxonomy in the registry. `python dev.py check` passes with 277 items, and in headless Chrome from `file://` both show on the group's page with their alt text.
 
 <a id="sl11"></a>
 #### SL11 · close-out · s
@@ -1285,6 +1294,9 @@ Q1–Q7 were made on 2026-11-03 for the worlds and engines, and are provisional:
 | Q9 | what shape are the new track images? | the 42 new track images are 4:5, at 1600×2000. the seven universe images keep their existing shapes (1:1 to 16:9) | the owner's choice. the site and the gallery both show the universe images' shapes without cropping | SL3–SL9 |
 | Q10 | what happens to the cosmos group? | it retires behind aliases. the migrated files take its place (SL2), and the old image files and URLs stay | each piece appears only once | SL2 |
 | Q11 | what is the first track called in the gallery? | cosmos, as a label only: its key and filenames stay `universe`, matching the site page | the owner's choice | SL1, SL2 |
+| Q12 | does information/chaos get an atomic bridge (§4.2.3, 4)? | no, decided by the owner on 2026-12-23: the atomic diagram keeps the curated 49 | brief 08's acceptance asks for exactly the 49, and the strong meta link still shows in the meta diagram | SL10 |
+| Q13 | what shape are the two connection diagrams? | 1600×2000, as the track images (Q9), decided by the owner on 2026-12-23 | they sit in the same folder and on the same page as the tracks, and §4.2.1's margins apply unchanged | SL10 |
+| Q14 | do the connection diagrams carry text? | no, decided by the owner on 2026-12-23: tracks are told by color and place, and relations by stroke pattern. names, the legend and the explanations go in `alt`, `caption` and the site | brief 08 puts labels and descriptions in the website, and the render doesn't depend on the machine's fonts | SL10 |
 
 ## 7. backlog
 
@@ -1384,3 +1396,4 @@ the ticket column names a ticket, a lane for a note about a whole lane, or none.
 | 2026-11-28 | CC10 | sigil laboratory published, on the branch with CC9, which completes milestone 1 once it reaches `main`. six curated presets on keys 1–6, star and whorl new. ornament's default down to 0.3, so about 40% fewer marks. heavier lines the fewer copies a stroke has. echoes traced with their stroke, so the slowest re-trace takes about 18 s instead of 33. the about panel presents the lab as a study, its symbols invented, not taken from any tradition. 124 tests pass, and 242 checks in Chromium, Firefox and WebKit, where the sigils equal node's bit for bit. from a session in `meta-eigenomar` |
 | 2026-11-28 | none | CC9 and CC10 reached `main` together in `168a7ec` and deployed, so milestone 1 is complete: three engines in three worlds. their issues are closed, and the CC lane has no open ticket. from a session in `meta-eigenomar` |
 | 2026-12-06 | QA | the quality lane and QA1 added at the owner's request: tests for every sketch and the gallery's build, run in CI on every pull request, now that `main` accepts outside changes only through a pull request. it revisits §0's question 3. its issue is [#28](https://github.com/eigenomarksamy/creative_coding/issues/28). from a session in `meta-eigenomar` |
+| 2026-12-23 | SL10 | done: the two connection diagrams, `connections_meta` and `connections_atomic`, reviewed by the owner, reached `main` in `852ebb0` and deployed, ahead of SL5. the owner decided Q12–Q14 before drawing: no information/chaos bridge, 1600×2000, no text. the atomic layout is a ring of seven arcs rather than spokes, so no bridge crosses a track. the build reads a diagram's own classification. from a session in `meta-eigenomar` |
