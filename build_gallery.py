@@ -1026,8 +1026,8 @@ def read_registry(repo_root: Path, group: dict) -> dict:
     Returns {"tracks": {id: track}, "entries": [...]}, with one entry per
     level, track by track in reading order, then one per diagram. An entry
     carries its id, track, level, label, stem, alt, caption, and the folder
-    and classification its track sets. A diagram has no track, folder or
-    classification.
+    and classification its track sets. A diagram has no track or folder,
+    and sets its own classification, if any.
 
     Fails the build on a duplicate or misnumbered id, a stem that breaks
     the naming rule, a folder the group doesn't declare, a value outside the
@@ -1176,6 +1176,17 @@ def read_registry(repo_root: Path, group: dict) -> dict:
 
         diagram_ids.add(diagram_id)
 
+        # A diagram may classify itself as a track does (SL10), and one that
+        # doesn't stays unclassified, with a warning once its image exists.
+        declared = {
+            field: diagram[field] for field in SERIES_FIELDS if field in diagram
+        }
+        taxonomy = (
+            build_taxonomy(declared, diagram_where, live=False)
+            if declared
+            else None
+        )
+
         entries.append(
             {
                 "id": diagram_id,
@@ -1188,7 +1199,7 @@ def read_registry(repo_root: Path, group: dict) -> dict:
                     diagram.get("caption"), "caption", diagram_where
                 ),
                 "section": None,
-                "taxonomy": None,
+                "taxonomy": taxonomy,
             }
         )
 

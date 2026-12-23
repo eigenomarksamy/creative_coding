@@ -531,15 +531,23 @@
       "id": "connections.meta",
       "label": "meta",
       "stem": "connections_meta",
-      "alt": null,
-      "caption": null
+      "world": "geometric",
+      "worlds": ["cosmic"],
+      "systems": ["procedural-geometry"],
+      "concept": "seven fields of inquiry and where they meet",
+      "alt": "seven small constellations of seven stars each, in seven colors, spaced evenly around a circle with an empty centre; every pair of constellations is joined by a straight line that fades from one color to the other, and ten of the twenty-one lines are brighter and wider than the rest",
+      "caption": "the seven reading tracks as seven constellations, in reading order clockwise from the top: universe in violet, time blue, sound rose, information cyan, chaos red, communication ochre and play green, each with its seven levels growing from the first to the seventh. all twenty-one pairs are linked, and the ten brighter links are where two tracks meet most usefully. a link marks a question the two share, not a claim that the subjects are the same"
     },
     {
       "id": "connections.atomic",
       "label": "atomic",
       "stem": "connections_atomic",
-      "alt": null,
-      "caption": null
+      "world": "geometric",
+      "worlds": ["cosmic"],
+      "systems": ["procedural-geometry", "particle-fields"],
+      "concept": "forty-nine levels and the questions that bridge them",
+      "alt": "forty-nine small dots in seven colored arcs around a ring, each arc running from small dots to large ones; straight lines cross the ring from arc to arc, drawn solid, double, dashed, dotted, zigzag or ticked, with small arrowheads, and six paths glow warm across it",
+      "caption": "the forty-nine levels and the forty-nine curated bridges between them, from a seeded force layout that keeps each track's levels in order clockwise, colored and placed as in the meta diagram. the pattern tells the kind of bridge: solid a mechanism, double a foundation, dashed an application, dotted an analogy, zigzag a tension and ticked a distinction. a line that runs both ways has an arrowhead at each end, and each half carries the pattern of its own direction. the warm paths are the six reading journeys, which also cross where no bridge is drawn. a bridge is a question one level raises in another, not a logical step"
     }
   ]
 }

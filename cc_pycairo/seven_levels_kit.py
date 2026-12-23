@@ -15,13 +15,20 @@ seeded `random` module by default, so an image depends only on its own SEED.
 The kit is additive once the pilot is signed off: a helper may be added,
 but changing one changes every image that uses it, which needs a re-render
 and a review of all of them. A helper joins at its second use: `rk4`,
-`axes`, `blur` and `raster` joined with the chaos track (SL4).
+`axes`, `blur` and `raster` joined with the chaos track (SL4), and `hex_rgb`
+with the two connection diagrams (SL10).
 """
 
 import math
 import random
 
 import cairo
+
+
+def hex_rgb(code):
+    """A color written as #rrggbb, such as a track's in the registry, as (r, g, b)."""
+    code = code.lstrip("#")
+    return tuple(int(code[i:i + 2], 16) / 255 for i in (0, 2, 4))
 
 
 def mix(a, b, t):

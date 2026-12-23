@@ -257,6 +257,9 @@ Because of these routes, no category in `CATEGORIES` can use the id `worlds`,
     `world`, `worlds`, `systems` and `concept`, for all seven of its levels.
     A level's title is its `label`. Its `alt` and `caption` are `null` until
     the image exists, and the gallery uses the title as alt text until then.
+  - The two diagrams have no folder and sit on the group's page. Each sets
+    its own classification with the same four fields, and one that sets none
+    builds as unclassified, with a warning.
   - An image that isn't on disk is skipped with a warning, so the registry can
     list work that's still to come.
   - The build checks the registry and `seven_levels_connections.json`, and
