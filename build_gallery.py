@@ -104,6 +104,18 @@ JSON_TYPE_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+# A page the gallery doesn't list also asks search engines not to, with:
+#   <meta name="robots" content="noindex">
+META_TAG_PATTERN = re.compile(r"<meta\b(?P<attributes>[^>]*)>", re.IGNORECASE)
+ROBOTS_NAME_PATTERN = re.compile(
+    r"""(?:^|\s)name\s*=\s*["']robots["']""",
+    re.IGNORECASE,
+)
+NOINDEX_PATTERN = re.compile(
+    r"""(?:^|\s)content\s*=\s*["'][^"']*\bnoindex\b""",
+    re.IGNORECASE,
+)
+
 # A world is a piece's artistic identity: slug -> (identity, concepts).
 WORLDS = {
     "abstract": (
@@ -197,7 +209,7 @@ SERIES_FIELDS = ("world", "worlds", "systems", "concept")
 LIVE_FIELDS = ("interactions", "modes")
 
 # Everything a live sketch's meta block may contain.
-PAGE_FIELDS = ("id", "title") + SERIES_FIELDS + LIVE_FIELDS
+PAGE_FIELDS = ("id", "title", "listed") + SERIES_FIELDS + LIVE_FIELDS
 
 # Gallery routes that a category id would collide with: #/worlds is every
 # piece by world, #/worlds/<id> is one piece, and the old toolkit categories
@@ -1476,6 +1488,38 @@ def read_page_metadata(text: str, where: str) -> dict | None:
     return fields
 
 
+def is_listed(fields: dict, text: str, where: str) -> bool:
+    """
+    Whether the gallery lists a live page, which it does by default.
+
+    A page whose meta block sets "listed": false is served at its own
+    address and left out of the gallery. It must carry a robots noindex
+    tag, and a listed page must not, so the two can't drift apart.
+    """
+    listed = fields.get("listed", True)
+
+    if not isinstance(listed, bool):
+        raise MetadataError(
+            f"{where}: listed must be true or false, not {listed!r}"
+        )
+
+    noindex = any(
+        ROBOTS_NAME_PATTERN.search(tag.group("attributes"))
+        and NOINDEX_PATTERN.search(tag.group("attributes"))
+        for tag in META_TAG_PATTERN.finditer(text)
+    )
+
+    if noindex == listed:
+        raise MetadataError(
+            f"{where}: a listed page can't have a robots noindex tag"
+            if listed
+            else f"{where}: a page that isn't listed needs "
+            f'<meta name="robots" content="noindex">'
+        )
+
+    return listed
+
+
 def check_unique_ids(categories: list[dict]) -> None:
     """
     Fail when two pieces share an id.
@@ -1573,10 +1617,8 @@ def collect_sketch_items(
     for page_id, path in sketch_pages(directory, pages):
         repo_relative = path.relative_to(repo_root).as_posix()
 
-        fields = read_page_metadata(
-            path.read_text(encoding="utf-8", errors="ignore"),
-            repo_relative,
-        )
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        fields = read_page_metadata(text, repo_relative)
 
         if fields is None:
             print(
@@ -1602,6 +1644,11 @@ def collect_sketch_items(
             raise MetadataError(
                 f"{repo_relative}: title must be a line of text"
             )
+
+        # Checked like any other page, then left out
+        if not is_listed(fields, text, repo_relative):
+            print(f"  not listed: {repo_relative}")
+            continue
 
         # A sketch is its own source. An engine's source is the simulation
         # beside its page, which holds the rules without the drawing.

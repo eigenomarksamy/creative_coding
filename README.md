@@ -300,7 +300,10 @@ Because of these routes, no category in `CATEGORIES` can use the id `worlds`,
   ```
 
   `world`, `interactions` and `modes` are required. `title` overrides
-  `<title>`, and `id`, if given, must match the file name.
+  `<title>`, and `id`, if given, must match the file name. `"listed": false`
+  leaves the page out of the gallery, while it's still served at its own
+  address. Such a page also needs `<meta name="robots" content="noindex">` in
+  its `<head>`, and the build fails on a page that has one without the other.
 - **an engine** is an interactive piece with a folder of its own,
   `canvas/<id>/`: `index.html` is the page, `sim.js` holds the simulation with
   no canvas code, and `sim.test.js` tests it. `sim.js` is a classic script, not

@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>turntable</title>
+    <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+    <!-- How the gallery classifies this piece. The page reads it too, for
+         its title and concept. -->
+    <script type="application/json" id="meta">
+    {
+        "id": "turntable",
+        "title": "turntable",
+        "listed": false,
+        "world": "mechanical",
+        "worlds": ["perceptual"],
+        "systems": ["oscillators", "procedural-geometry"],
+        "interactions": ["touch-drag", "parameter-manipulation"],
+        "modes": ["observe", "intervene"],
+        "concept": "the direction of time: a note strikes and fades, and the same groove turned backward swells and stops short"
+    }
+    </script>
+    <!-- The look every engine shares, then this one's accent and canvas -->
+    <link rel="stylesheet" href="../lib/engine.css">
+    <style>
+        :root {
+            --accent: #e08a6a;
+        }
+
+        /* The record is turned by dragging, so the canvas keeps every
+           gesture for itself, and a swipe on it turns instead of scrolling */
+        canvas {
+            cursor: default;
+            touch-action: none;
+        }
+
+        canvas.over {
+            cursor: grab;
+        }
+
+        canvas.held {
+            cursor: grabbing;
+        }
+
+        /* A text read off the groove, over the foot of the record. The part
+           still to read keeps its place, so the line never jumps. */
+        #reading {
+            position: fixed;
+            left: 50%;
+            bottom: var(--reading-bottom, 100px);
+            width: max-content;
+            max-width: min(440px, calc(100% - 24px));
+            max-height: calc(100vh - var(--reading-bottom, 100px) - 8px);
+            overflow: hidden;
+            margin: 0;
+            padding: 8px 14px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--surface);
+            font-size: 16px;
+            text-align: center;
+            overflow-wrap: anywhere;
+            transform: translateX(-50%);
+            pointer-events: none;
+        }
+
+        @media (max-height: 300px) {
+            #reading {
+                padding: 6px 10px;
+                font-size: 13px;
+            }
+        }
+
+        #reading .unread {
+            visibility: hidden;
+        }
+
+        .spoken {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: 0;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="stage" role="img"
+        aria-label="A record turning under a needle, its spiral groove swinging with every note, over a trace of what the needle has just read"></canvas>
+
+    <div class="header">
+        <h1 id="title">turntable</h1>
+        <p id="note"></p>
+        <p id="readout"></p>
+        <p id="hint" aria-live="polite"></p>
+    </div>
+
+    <p id="reading" aria-hidden="true" hidden><span class="read"></span><span class="unread"></span></p>
+    <p id="spoken" class="spoken" aria-live="polite"></p>
+
+    <div class="bar">
+        <button id="pause" type="button">pause</button>
+        <button id="reset" type="button">reset</button>
+        <button id="back" type="button" aria-label="turn the record back">◀ back</button>
+        <details id="about">
+            <summary>about</summary>
+            <div class="panel about">
+                <h2 id="about-title">turntable</h2>
+                <p id="about-concept" class="concept"></p>
+                <p>the groove is a side of computed notes, each one a swing of
+                    the spiral that strikes fast and fades slowly. the trace
+                    under the record is what the needle has just read, the
+                    newest at its right end.</p>
+                <p>turn the record back and the needle reads the same groove
+                    the other way: every note swells out of nothing and stops
+                    short. nothing in the groove has changed, only its
+                    direction, and that alone shows which way time runs. the
+                    piece is silent: the trace is where to listen.</p>
+                <ul>
+                    <li>drag the record to turn it by hand, forward or
+                        backward. held still, it reads nothing. let go while it
+                        moves, and it carries on until the motor pulls it
+                        back.</li>
+                    <li>without a pointer, the right and left arrow keys turn
+                        it forward and backward, and the back button turns it a
+                        quarter turn backward.</li>
+                    <li>in the trace, what was read forward is warm and what
+                        was read backward is cool, and it is as tall as the
+                        record was fast.</li>
+                    <li>at the end of the side the motor stops. turn the record
+                        back to play the end again, or reset to start over.</li>
+                    <li>copy link, in controls, keeps the seed and the
+                        settings, so the link plays the same side from its
+                        start, anywhere. save image keeps the picture as it is
+                        now.</li>
+                </ul>
+                <p class="keys">keys: ← → turn the record, with shift faster ·
+                    space pause · r reset · n next seed · 1–4 presets · c copy
+                    link · s save image · esc closes a panel</p>
+            </div>
+        </details>
+        <details id="controls">
+            <summary>controls</summary>
+            <div class="panel">
+                <select id="preset" aria-label="preset"></select>
+                <div id="sliders"></div>
+                <div class="seed">
+                    <label for="seed">seed</label>
+                    <input id="seed" type="number" inputmode="numeric">
+                    <button id="next-seed" type="button">next</button>
+                </div>
+                <div class="share">
+                    <button id="copy-link" type="button">copy link</button>
+                    <button id="save-image" type="button">save image</button>
+                </div>
+                <input id="link" type="text" readonly hidden aria-label="link to this side">
+                <p id="share-status" role="status"></p>
+            </div>
+        </details>
+    </div>
+
+    <script src="../lib/engine-sim.js"></script>
+    <script src="../lib/engine-page.js"></script>
+    <script src="sim.js"></script>
+    <script>
+        (() => {
+            'use strict';
+
+            const { INNER_RADIUS, OUTER_RADIUS, READ_TURNS, STEPS_PER_SECOND, TRACE_LENGTH,
+                buildSide, createState, finished, groove, level, palette, radiusAt, scratch,
+                splitText, textFrom } = window.Turntable;
+
+            const TAU = Math.PI * 2;
+            const BACKGROUND = '#0a0a0c';
+            const FORWARD = '224, 138, 106';
+            const BACKWARD = '111, 183, 201';
+
+            const HINTS = {
+                start: 'drag the record, or press ← and →, to turn it by hand',
+                back: 'backward, every note swells and stops short',
+                end: 'the side is over: turn the record back, or press reset',
+            };
+
+            // One press of an arrow key, in turns, and how fast it goes
+            const KEY_TURN = 1 / 16;
+            const KEY_FAST = 3;
+            const KEY_SECONDS = 1 / 30;
+
+            // The back button, which has no key up to wait for
+            const BUTTON_TURN = 1 / 4;
+            const BUTTON_SECONDS = 1 / 8;
+
+            // A drag this close to the center would spin the record wildly
+            const DEAD_RADIUS = 0.08;
+
+            // Points in one turn of the groove, enough for its finest wave
+            const TURN_POINTS = 900;
+
+            // The arm, in record radii: its pivot, y downward, and its length
+            const PIVOT = { x: 1.02, y: -0.86 };
+            const ARM_LENGTH = 1.16;
+
+            const readoutEl = document.getElementById('readout');
+            const hintEl = document.getElementById('hint');
+            const readingEl = document.getElementById('reading');
+            const readEl = readingEl.querySelector('.read');
+            const unreadEl = readingEl.querySelector('.unread');
+            const spokenEl = document.getElementById('spoken');
+
+            let side = null;
+            let colors = null;
+            let state = createState();
+            let everBack = false;
+
+            // What holds the record: a pointer's id, 'key', or null
+            let hand = null;
+            let grip = { angle: 0, time: 0 };
+
+            // A line of text from the page around this one, read only while
+            // the record turns backward
+            let text = '';
+
+            // The record's center and radius, and the trace's box, on screen
+            const view = { x: 0, y: 0, scale: 1 };
+            const strip = { x: 0, y: 0, width: 0, height: 0 };
+            let pixelRatio = 1;
+
+            const page = EnginePage.create({
+                name: 'turntable',
+                sim: window.Turntable,
+                sliders: [
+                    { heading: 'the player', keys: ['rpm', 'weight'] },
+                    { heading: 'the side', keys: ['turns', 'notes'] },
+                ],
+                restartKeys: ['turns', 'notes'],
+                maxStepsPerFrame: 12,
+                restart,
+                fit: fitView,
+                step,
+                draw,
+                measured(ratio) {
+                    pixelRatio = ratio;
+                },
+                readout: updateReadout,
+                // Rest is a side played to its end, with no hand on it
+                atRest,
+                stayAtRest: atRest,
+                onRest: updateHint,
+                onWake: updateHint,
+                restarted: updateHint,
+                // Before the first fit, so the header has all its lines
+                ready: updateHint,
+                copied: () => 'link copied. it plays this side from its start, anywhere',
+                // A held arrow keeps turning the record. Sliders, menus and
+                // the seed box keep their own arrows.
+                heldKey(event) {
+                    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+                        return false;
+                    }
+                    if (!event.target.closest('input, select')) {
+                        event.preventDefault();
+                        if (hand === null) {
+                            hand = 'key';
+                        }
+                        const way = event.key === 'ArrowLeft' ? -1 : 1;
+                        turnBy(way * KEY_TURN * (event.shiftKey ? KEY_FAST : 1), KEY_SECONDS);
+                    }
+                    return true;
+                },
+            });
+            const { canvas, ctx } = page;
+
+            function atRest() {
+                return hand === null && finished(state, side);
+            }
+
+            // The needle back at the start: the same seed and settings
+            // always give this same side
+            function restart() {
+                side = buildSide(page.params);
+                colors = palette(page.params.seed);
+                state = createState();
+                everBack = false;
+                updateReading();
+            }
+
+            function step(elapsed) {
+                const steps = page.steps(elapsed, STEPS_PER_SECOND);
+                for (let i = 0; i < steps; i++) {
+                    window.Turntable.step(state, side, page.params, hand !== null);
+                }
+                if (steps > 0) {
+                    page.changed();
+                    updateReading();
+                }
+            }
+
+            // The hand
+
+            function turnBy(delta, seconds) {
+                scratch(state, side, delta, seconds);
+                everBack = everBack || delta < 0;
+                page.refresh();
+                updateReading();
+                updateHint();
+            }
+
+            function letGo() {
+                hand = null;
+                canvas.classList.remove('held');
+                page.refresh();
+            }
+
+            // Where an event is on the record: its angle, clockwise, and its
+            // distance from the center in radii
+            function onRecord(event) {
+                const x = event.offsetX - view.x;
+                const y = event.offsetY - view.y;
+                return { angle: Math.atan2(y, x) / TAU, distance: Math.hypot(x, y) / view.scale };
+            }
+
+            const grabs = ({ distance }) => distance <= 1 && distance >= DEAD_RADIUS;
+
+            canvas.addEventListener('pointerdown', (event) => {
+                const at = onRecord(event);
+                if ((event.pointerType === 'mouse' && event.button !== 0)
+                    || typeof hand === 'number' || !grabs(at)) {
+                    return;
+                }
+                canvas.setPointerCapture(event.pointerId);
+                canvas.classList.add('held');
+                hand = event.pointerId;
+                grip = { angle: at.angle, time: event.timeStamp };
+                page.refresh();
+            });
+
+            canvas.addEventListener('pointermove', (event) => {
+                const at = onRecord(event);
+                if (hand !== event.pointerId) {
+                    canvas.classList.toggle('over', grabs(at));
+                    return;
+                }
+                // The shorter way round, and none of it across the center
+                let delta = at.angle - grip.angle;
+                delta -= Math.round(delta);
+                const seconds = (event.timeStamp - grip.time) / 1000;
+                grip = { angle: at.angle, time: event.timeStamp };
+                if (at.distance >= DEAD_RADIUS && delta !== 0) {
+                    turnBy(delta, seconds);
+                }
+            });
+
+            function endPointer(event) {
+                if (hand === event.pointerId) {
+                    letGo();
+                }
+            }
+
+            canvas.addEventListener('pointerup', endPointer);
+            canvas.addEventListener('pointercancel', endPointer);
+
+            // A key's hand lifts with the key, or when the page loses focus
+            // and would never hear of it
+            document.addEventListener('keyup', (event) => {
+                if (hand === 'key' && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+                    letGo();
+                }
+            });
+            window.addEventListener('blur', () => {
+                if (hand === 'key') {
+                    letGo();
+                }
+            });
+
+            document.getElementById('back').addEventListener('click', () => {
+                turnBy(-BUTTON_TURN, BUTTON_SECONDS);
+            });
+
+            // Text
+            //
+            // A page that frames this one can post it a line of text, as
+            // { type: 'turntable-text', text }, once the frame has loaded.
+            // It is read off the groove only as the record turns backward,
+            // like a message pressed in reverse. sim.js says which origin
+            // it may come from, and a page opened on its own has no text.
+            window.addEventListener('message', (event) => {
+                if (window.parent === window || event.source !== window.parent) {
+                    return;
+                }
+                const line = textFrom(event.origin, event.data);
+                if (line === null || line === text) {
+                    return;
+                }
+                text = line;
+                state.read = 0;
+                updateReading();
+            });
+
+            function updateReading() {
+                const [read, unread] = splitText(text, state.read);
+                readingEl.hidden = read === '';
+                if (readEl.textContent !== read || unreadEl.textContent !== unread) {
+                    readEl.textContent = read;
+                    unreadEl.textContent = unread;
+                }
+                // Announced once, whole, instead of letter by letter
+                const spoken = text !== '' && state.read >= READ_TURNS ? text : '';
+                if (spokenEl.textContent !== spoken) {
+                    spokenEl.textContent = spoken;
+                }
+            }
+
+            // Drawing
+
+            const hsl = ({ h, s, l }, alpha) => `hsla(${h}, ${s}%, ${l}%, ${alpha})`;
+
+            // The record and its arm fill the space between the header and
+            // the bar, over the trace where there is room for one
+            function fitView() {
+                const { width, height } = page;
+                const top = page.header.offsetHeight + 14;
+                const bottom = page.bar.offsetHeight + 16;
+                const room = Math.max(height - top - bottom, 1);
+                strip.height = room > 180 ? Math.min(56, room * 0.16) : 0;
+                const fitHeight = Math.max(room - (strip.height > 0 ? strip.height + 10 : 0), 1);
+
+                // 1 radius to the left of the center, and the arm's base to
+                // the right
+                const reach = PIVOT.x + 0.13;
+                view.scale = Math.max(Math.min((width - 24) / (1 + reach), fitHeight / 2.04), 1);
+                view.x = width / 2 - (view.scale * (reach - 1)) / 2;
+                view.y = top + fitHeight / 2;
+
+                strip.width = Math.min(width - 24, Math.max(view.scale * 2.4, 320));
+                strip.x = (width - strip.width) / 2;
+                strip.y = height - bottom - strip.height;
+                document.documentElement.style.setProperty('--reading-bottom',
+                    `${height - strip.y + 12}px`);
+            }
+
+            // Where the needle meets the groove, as an angle from the
+            // center: the arm turns on its pivot, so it is where a circle
+            // around each meets
+            const pivotDistance = Math.hypot(PIVOT.x, PIVOT.y);
+            const pivotAngle = Math.atan2(PIVOT.y, PIVOT.x);
+
+            function needleAngle(radius) {
+                const cos = (pivotDistance * pivotDistance + radius * radius - ARM_LENGTH * ARM_LENGTH)
+                    / (2 * pivotDistance * radius);
+                return pivotAngle + Math.acos(Math.min(1, Math.max(-1, cos)));
+            }
+
+            // How far the groove swings to each side, a little under half
+            // the space between two turns
+            const swing = () => (0.44 * (OUTER_RADIUS - INNER_RADIUS)) / side.turns;
+
+            // The groove from one turn to another, into g's current path.
+            // On the record it runs against the way the record turns.
+            function groovePath(g, scale, from, to) {
+                const count = Math.max(2, Math.ceil(Math.abs(to - from) * TURN_POINTS));
+                const reach = swing();
+                for (let i = 0; i <= count; i++) {
+                    const turn = from + ((to - from) * i) / count;
+                    const radius = (radiusAt(side, turn) + reach * groove(side, turn)) * scale;
+                    const angle = -TAU * turn;
+                    const x = radius * Math.cos(angle);
+                    const y = radius * Math.sin(angle);
+                    if (i === 0) {
+                        g.moveTo(x, y);
+                    } else {
+                        g.lineTo(x, y);
+                    }
+                }
+            }
+
+            // The record is painted once, off screen, with its center in the
+            // middle, and each frame only turns it
+            const record = document.createElement('canvas');
+            const recordCtx = record.getContext('2d');
+            const painted = { side: null, colors: null, size: 0 };
+
+            function paintRecord() {
+                const size = Math.ceil(view.scale * 2 * pixelRatio) + 4;
+                if (painted.side === side && painted.colors === colors && painted.size === size) {
+                    return;
+                }
+                Object.assign(painted, { side, colors, size });
+                record.width = size;
+                record.height = size;
+                const g = recordCtx;
+                const scale = view.scale;
+                g.setTransform(pixelRatio, 0, 0, pixelRatio, size / 2, size / 2);
+                g.lineCap = 'round';
+                g.lineJoin = 'round';
+
+                const disk = (radius, fill) => {
+                    g.beginPath();
+                    g.arc(0, 0, radius * scale, 0, TAU);
+                    g.fillStyle = fill;
+                    g.fill();
+                };
+                disk(1, '#1b1b20');
+                disk(0.985, '#121216');
+
+                // The silent lead-in and run-out, and the spiral itself
+                g.lineWidth = Math.max(0.5, scale / 420);
+                g.strokeStyle = 'rgba(232, 230, 227, 0.13)';
+                g.beginPath();
+                g.arc(0, 0, OUTER_RADIUS * scale, 0, TAU);
+                g.moveTo(INNER_RADIUS * scale, 0);
+                g.arc(0, 0, INNER_RADIUS * scale, 0, TAU);
+                g.stroke();
+
+                g.lineWidth = Math.max(0.6, scale / 300);
+                const notes = side.strength.length;
+                for (let i = 0; i < notes; i++) {
+                    const strength = side.strength[i];
+                    g.beginPath();
+                    groovePath(g, scale, i / side.notes, (i + 1) / side.notes);
+                    g.strokeStyle = strength === 0
+                        ? 'rgba(232, 230, 227, 0.13)'
+                        : hsl(colors.pitches[side.pitch[i]], 0.25 + 0.5 * strength);
+                    g.stroke();
+                }
+
+                // The label: a mark for each note in a turn, the first the
+                // largest, so the turning shows at the center too
+                disk(0.33, hsl(colors.label, 1));
+                g.beginPath();
+                g.arc(0, 0, 0.29 * scale, 0, TAU);
+                g.strokeStyle = 'rgba(10, 10, 12, 0.45)';
+                g.stroke();
+                g.beginPath();
+                for (let n = 0; n < side.notes; n++) {
+                    const angle = (-TAU * n) / side.notes;
+                    const x = 0.21 * scale * Math.cos(angle);
+                    const y = 0.21 * scale * Math.sin(angle);
+                    const size = (n === 0 ? 0.04 : 0.016) * scale;
+                    g.moveTo(x + size, y);
+                    g.arc(x, y, size, 0, TAU);
+                }
+                g.fillStyle = 'rgba(10, 10, 12, 0.7)';
+                g.fill();
+                disk(0.025, BACKGROUND);
+            }
+
+            function draw() {
+                paintRecord();
+                const { scale } = view;
+                const radius = radiusAt(side, state.turn);
+                const needle = needleAngle(radius);
+
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.fillStyle = BACKGROUND;
+                ctx.fillRect(0, 0, page.width, page.height);
+
+                // Turned so that the needle's place in the groove is under
+                // the needle
+                ctx.save();
+                ctx.translate(view.x, view.y);
+                ctx.rotate(needle + TAU * (state.turn - Math.floor(state.turn)));
+                ctx.drawImage(record, -painted.size / 2 / pixelRatio, -painted.size / 2 / pixelRatio,
+                    painted.size / pixelRatio, painted.size / pixelRatio);
+                drawWake(scale);
+                ctx.restore();
+
+                drawArm(scale, radius, needle);
+                if (strip.height > 0) {
+                    drawTrace();
+                }
+            }
+
+            // The groove the needle has just left, on the side it came from
+            function drawWake(scale) {
+                const length = Math.min(0.35, Math.abs(state.velocity) * 0.5);
+                if (length < 0.005) {
+                    return;
+                }
+                const way = state.velocity < 0 ? 1 : -1;
+                const color = state.velocity < 0 ? BACKWARD : FORWARD;
+                const pieces = 12;
+                ctx.lineWidth = Math.max(1.2, scale / 130);
+                for (let i = 0; i < pieces; i++) {
+                    ctx.beginPath();
+                    groovePath(ctx, scale, state.turn + (way * length * i) / pieces,
+                        state.turn + (way * length * (i + 1)) / pieces);
+                    ctx.strokeStyle = `rgba(${color}, ${0.95 * (1 - i / pieces)})`;
+                    ctx.stroke();
+                }
+            }
+
+            function drawArm(scale, radius, needle) {
+                const px = view.x + PIVOT.x * scale;
+                const py = view.y + PIVOT.y * scale;
+                // The needle rides the groove's swing
+                const at = (radius + swing() * groove(side, state.turn)) * scale;
+                const nx = view.x + at * Math.cos(needle);
+                const ny = view.y + at * Math.sin(needle);
+                const length = Math.hypot(nx - px, ny - py) || 1;
+                const ux = (nx - px) / length;
+                const uy = (ny - py) / length;
+
+                ctx.beginPath();
+                ctx.arc(px, py, 0.1 * scale, 0, TAU);
+                ctx.fillStyle = '#1f1f25';
+                ctx.fill();
+                ctx.strokeStyle = '#3a3a44';
+                ctx.lineWidth = Math.max(1, scale / 200);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(px - ux * 0.09 * scale, py - uy * 0.09 * scale);
+                ctx.lineTo(nx - ux * 0.1 * scale, ny - uy * 0.1 * scale);
+                ctx.strokeStyle = '#a9a7ae';
+                ctx.lineWidth = Math.max(2, scale / 60);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(nx - ux * 0.12 * scale, ny - uy * 0.12 * scale);
+                ctx.lineTo(nx - ux * 0.03 * scale, ny - uy * 0.03 * scale);
+                ctx.strokeStyle = '#e8e6e3';
+                ctx.lineWidth = Math.max(4, scale / 24);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(nx, ny, Math.max(2, scale / 90), 0, TAU);
+                ctx.fillStyle = `rgb(${state.velocity < 0 ? BACKWARD : FORWARD})`;
+                ctx.fill();
+            }
+
+            // What the needle has read, the newest at the right end: as tall
+            // as it was loud, warm forward and cool backward
+            function drawTrace() {
+                const middle = strip.y + strip.height / 2;
+                const gap = strip.width / TRACE_LENGTH;
+                const forward = new Path2D();
+                const backward = new Path2D();
+                for (let i = 0; i < TRACE_LENGTH; i++) {
+                    const value = state.trace[(state.head + i) % TRACE_LENGTH];
+                    if (value === 0) {
+                        continue;
+                    }
+                    const x = strip.x + (i + 0.5) * gap;
+                    const tall = Math.max(0.5, (Math.abs(value) * strip.height) / 2);
+                    const lines = value < 0 ? backward : forward;
+                    lines.moveTo(x, middle - tall);
+                    lines.lineTo(x, middle + tall);
+                }
+                ctx.lineCap = 'butt';
+                ctx.beginPath();
+                ctx.moveTo(strip.x, middle);
+                ctx.lineTo(strip.x + strip.width, middle);
+                ctx.strokeStyle = 'rgba(232, 230, 227, 0.16)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                ctx.lineWidth = gap + 0.3;
+                ctx.strokeStyle = `rgba(${FORWARD}, 0.8)`;
+                ctx.stroke(forward);
+                ctx.strokeStyle = `rgba(${BACKWARD}, 0.9)`;
+                ctx.stroke(backward);
+            }
+
+            function updateReadout() {
+                const { rpm } = page.params;
+                const now = state.turn < 0 ? 'lead-in'
+                    : state.turn >= side.turns ? 'run-out'
+                        : `turn ${Math.floor(state.turn) + 1} of ${side.turns}`;
+                const way = finished(state, side) ? 'stopped'
+                    : hand !== null ? 'held'
+                        : state.velocity < 0 ? 'backward' : 'forward';
+                readoutEl.textContent = `${rpm} turns a minute · ${now} · ${way}`;
+            }
+
+            function updateHint() {
+                const hint = atRest() ? HINTS.end : everBack ? HINTS.back : HINTS.start;
+                if (hintEl.textContent !== hint) {
+                    hintEl.textContent = hint;
+                }
+            }
+
+            page.start();
+        })();
+    </script>
+</body>
+</html>
