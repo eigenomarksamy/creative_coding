@@ -19,7 +19,7 @@ the work runs in lanes. each lane has its own ticket prefix, ticket table and or
 |---|---|---|---|---|---|
 | worlds and engines | CC | interactive generative engines, and world-based discovery in the gallery | §4.1 | CC17 (emotional noise: core), which needs nothing, then CC18, which publishes it. milestone 1 is complete (2026-11-28, merged in `168a7ec`), and the other new engines wait in §7 | CC1, CC2, CC3, CC12 (2026-11-03), CC4, CC14 (2026-11-05), CC5, CC13 (2026-11-07), CC11a (2026-11-18), CC6, CC7, CC11b (2026-11-24), CC8a, CC8b, CC16 (2026-11-25), CC15 (2026-11-27), CC9, CC10 (2026-11-28) |
 | seven levels | SL | static pycairo art for the seven reading tracks | §4.2 | SL5 (sound), whose need, SL3, is done, and which comes after SL4, done. the universe and chaos tracks' fourteen images and the two connection diagrams are in the registry's folder, with information.3 from SL3's pilot | SL0 (2026-11-13), SL1 (2026-11-14), SL2, SL3 (2026-11-19), SL4 (2026-11-20), SL10 (2026-12-23) |
-| ecosystem onboarding | EO | the repo's place in the eigenomar ecosystem: a manifest, the shared Claude rules, issues in the ecosystem's Project, and the portability gaps | §4.3 | none ready: EO11 and EO12 wait on the ecosystem's standards in `meta-eigenomar` | EO1, EO4 (2026-11-12), EO2, EO3, EO9, EO8 (2026-11-13), EO5, EO6, EO7, EO10 (2026-11-14) |
+| ecosystem onboarding | EO | the repo's place in the eigenomar ecosystem: a manifest, the shared Claude rules, issues in the ecosystem's Project, and the portability gaps | §4.3 | EO11 (the product's documents), then EO12 and EO14. the ecosystem's standards each one needs, in `meta-eigenomar`, are done | EO1, EO4 (2026-11-12), EO2, EO3, EO9, EO8 (2026-11-13), EO5, EO6, EO7, EO10 (2026-11-14) |
 | quality | QA | tests for every sketch and the gallery's build, and the CI that runs them on every pull request | §4.4 | QA1, which needs nothing | none yet |
 
 - **milestone 1** (worlds and engines): CC5, CC7 and CC10 are published, giving three engines in three worlds (dynamical, organic, mystic), built on the CC2–CC3 taxonomy. **done on 2026-11-28:** CC9 (`32aa330`) and CC10 (`649dc18`) reached `main` together in `168a7ec`, and the gallery deployed them.
@@ -98,7 +98,7 @@ flowchart TD
   classDef done fill:#e5f4e4,stroke:#2e7d32,color:#1b3a1d
   classDef next fill:#e7f1fb,stroke:#1565c0,stroke-width:2px,color:#0d2b4e
   class CC12,CC2,CC3,CC4,CC14,CC5,CC11a,CC6,CC7,CC11b,CC8a,CC8b,CC16,CC15,CC9,CC10,SL0,SL1,SL2,SL3,SL4,SL10,EO1,EO4,EO2,EO3,EO9,EO8,EO5,EO6,EO7,EO10 done
-  class CC17,SL5,QA1 next
+  class CC17,SL5,EO11,QA1 next
 ```
 
 green is done, and blue is the next ticket in each lane.
@@ -136,7 +136,7 @@ the queue changes the original order in two ways. CC11 is split, so share links 
 
 #### ecosystem onboarding (EO)
 
-**any time:** no EO ticket touches the gallery's code, so each one fits between any two steps of the other lanes, as CC13 did. EO5, EO6, EO7 and EO10 are done (2026-11-14). EO8 needs EO4, which is done, and its other needs are outside this repo, as §4.3 says. EO11 and EO12 each wait on a standard in `meta-eigenomar`, and touch no gallery code until EO12's workflow, if the strategy adds one.
+**any time:** no EO ticket touches the gallery's code, so each one fits between any two steps of the other lanes, as CC13 did. EO5, EO6, EO7 and EO10 are done (2026-11-14). EO8 needs EO4, which is done, and its other needs are outside this repo, as §4.3 says. EO11, EO12 and EO14 are ready, since the standards they need in `meta-eigenomar` are done, and touch no gallery code until EO12's workflow, if the strategy adds one.
 
 #### quality (QA)
 
@@ -1230,7 +1230,7 @@ the repo's place in the eigenomar ecosystem, a set of independent repos coordina
 
 - **why:** the ecosystem's document standard defines five documents every repo keeps: product vision, architecture, design, testing strategy, and verification and validation (V&V).
 - **do:** write or gather them in the standard's shape. where a file or section already covers one, name it rather than copy it. today §0's long-term direction and milestone 1 are the nearest thing to a vision, §1.1 and the README's "adding work" the architecture, §3 the vocabulary and composition model, §5 the definition of done, and `node --test` and `python dev.py check` the tests.
-- **needs:** the ecosystem's document standard (`meta-eigenomar` ST1). until it is designed, this ticket's issue stays in the backlog.
+- **needs:** the ecosystem's document standard (`meta-eigenomar` ST1), done on 2026-11-29.
 - **done when:** each of the five documents exists, or names the file or section that holds it, and follows the standard's outline. `project.yaml` names them under the standard's keys, the ecosystem's validator passes, and nothing confidential is in them, since this repo is public. a new file the gallery shouldn't serve is in `.assetsignore`.
 
 <a id="eo12"></a>
@@ -1238,7 +1238,7 @@ the repo's place in the eigenomar ecosystem, a set of independent repos coordina
 
 - **why:** the ecosystem's SCM strategy sets CI, branching, protection of `main`, versioning and releases, a health report and dependency updates for every repo.
 - **do:** adopt it through its adoption checklist. today there is no CI, the owner chose to keep tests local (§0, question 3), work goes straight to `main`, every push deploys the gallery, and there are no tags, releases or changelog, so the log is the record. where the checklist changes one of these, the owner's decision here comes first, since each was the owner's choice.
-- **needs:** the ecosystem's SCM strategy (`meta-eigenomar` ST2). until it is designed, this ticket's issue stays in the backlog.
+- **needs:** the ecosystem's SCM strategy (`meta-eigenomar` ST2), done on 2026-12-09.
 - **done when:** every item on the checklist is applied here, or recorded here as an exception the strategy allows, with its reason. `project.yaml`'s `delivery` and `CLAUDE.md` say what runs, any workflow passes on `main`, and the ecosystem's validator passes.
 
 <a id="eo14"></a>
@@ -1246,7 +1246,7 @@ the repo's place in the eigenomar ecosystem, a set of independent repos coordina
 
 - **why:** the ecosystem's standard `meta-eigenomar` ST3 makes GitHub's issues and the ecosystem's Project the one home of every repo's backlog, so a ticket stops having a plan section and an issue to keep in step.
 - **do:** move this file's planning to GitHub all at once, following ST3's cutover steps. each open ticket's content moves into its issue's body, keeping its id and its issue's `<id>: <title>`. §7's ideas become draft items in the Project with status `idea`, hard needs are blocked-by links, and size, status and priority live only in the Project. done, dropped and moved tickets stay here as a frozen archive, and each open ticket's anchor stays, linking its issue. §0's direction, §1–§3, §5 and §6 stay as files, or move into the documents EO11 writes. the queue diagram becomes a generated view. every push to `main` deploys, but `.assetsignore` keeps this file off the gallery.
-- **needs:** GitHub as the home of the backlog (`meta-eigenomar` ST3), which includes the ecosystem's own cutover first and the backlog's backup. EO11 is a planning need: the direction moves into the vision before this file retires.
+- **needs:** GitHub as the home of the backlog (`meta-eigenomar` ST3), which includes the ecosystem's own cutover first and the backlog's backup, done on 2026-12-05. EO11 is a planning need: the direction moves into the vision before this file retires.
 - **done when:** every open ticket's content is in its issue, and this file holds only the archive, the anchors and what stays a file. `project.yaml`'s `documents.plan` is `null` and `planning.source` names GitHub, the ecosystem's validator passes, nothing confidential is in any issue, since this repo is public, and the owner approved the cutover.
 - **out of scope:** bringing tickets up to the ecosystem's ticket standard (`meta-eigenomar` ST4), which each ticket follows when it is picked up, and rewriting done tickets.
 
@@ -1442,3 +1442,4 @@ the ticket column names a ticket, a lane for a note about a whole lane, or none.
 | 2026-12-06 | QA | the quality lane and QA1 added at the owner's request: tests for every sketch and the gallery's build, run in CI on every pull request, now that `main` accepts outside changes only through a pull request. it revisits §0's question 3. its issue is [#28](https://github.com/eigenomarksamy/creative_coding/issues/28). from a session in `meta-eigenomar` |
 | 2026-12-23 | SL10 | done: the two connection diagrams, `connections_meta` and `connections_atomic`, reviewed by the owner, reached `main` in `852ebb0` and deployed, ahead of SL5. the owner decided Q12–Q14 before drawing: no information/chaos bridge, 1600×2000, no text. the atomic layout is a ring of seven arcs rather than spokes, so no bridge crosses a track. the build reads a diagram's own classification. from a session in `meta-eigenomar` |
 | 2026-12-28 | CC17, CC18 | added, from the owner's idea: "create an engine that generates images similar to the ones in the description", which "must has a personality, not exactly like the ones in the description". emotional noise is promoted from §7 for it: each seed is a temperament, drawn as a spiky body of fine threads that breathes, turns and answers the pointer. CC17 (`m`) builds the core and measures Canvas 2D first, and CC18 (`m`) publishes it. their issues are [#29](https://github.com/eigenomarksamy/creative_coding/issues/29) and [#30](https://github.com/eigenomarksamy/creative_coding/issues/30). only this file changed. from a session in `meta-eigenomar` |
+| 2026-12-28 | EO11, EO12, EO14 | marked ready here, as their issues already were: the ecosystem's standards they need, `meta-eigenomar` ST1, ST2 and ST3, were done on 2026-11-29, 2026-12-09 and 2026-12-05, but this file still had them waiting. §0, the queue and the three tickets' needs are corrected. only this file changed. from a session in `meta-eigenomar` |
