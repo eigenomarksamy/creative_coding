@@ -17,13 +17,13 @@ the work runs in lanes. each lane has its own ticket prefix, ticket table and or
 
 | lane | prefix | what it builds | tickets | next | done |
 |---|---|---|---|---|---|
-| worlds and engines | CC | interactive generative engines, and world-based discovery in the gallery | §4.1 | none: every ticket is done, and milestone 1 is complete (2026-11-28, merged in `168a7ec`). new engines wait in §7 | CC1, CC2, CC3, CC12 (2026-11-03), CC4, CC14 (2026-11-05), CC5, CC13 (2026-11-07), CC11a (2026-11-18), CC6, CC7, CC11b (2026-11-24), CC8a, CC8b, CC16 (2026-11-25), CC15 (2026-11-27), CC9, CC10 (2026-11-28) |
+| worlds and engines | CC | interactive generative engines, and world-based discovery in the gallery | §4.1 | CC17 (emotional noise: core), which needs nothing, then CC18, which publishes it. milestone 1 is complete (2026-11-28, merged in `168a7ec`), and the other new engines wait in §7 | CC1, CC2, CC3, CC12 (2026-11-03), CC4, CC14 (2026-11-05), CC5, CC13 (2026-11-07), CC11a (2026-11-18), CC6, CC7, CC11b (2026-11-24), CC8a, CC8b, CC16 (2026-11-25), CC15 (2026-11-27), CC9, CC10 (2026-11-28) |
 | seven levels | SL | static pycairo art for the seven reading tracks | §4.2 | SL5 (sound), whose need, SL3, is done, and which comes after SL4, done. the universe and chaos tracks' fourteen images and the two connection diagrams are in the registry's folder, with information.3 from SL3's pilot | SL0 (2026-11-13), SL1 (2026-11-14), SL2, SL3 (2026-11-19), SL4 (2026-11-20), SL10 (2026-12-23) |
 | ecosystem onboarding | EO | the repo's place in the eigenomar ecosystem: a manifest, the shared Claude rules, issues in the ecosystem's Project, and the portability gaps | §4.3 | none ready: EO11 and EO12 wait on the ecosystem's standards in `meta-eigenomar` | EO1, EO4 (2026-11-12), EO2, EO3, EO9, EO8 (2026-11-13), EO5, EO6, EO7, EO10 (2026-11-14) |
 | quality | QA | tests for every sketch and the gallery's build, and the CI that runs them on every pull request | §4.4 | QA1, which needs nothing | none yet |
 
 - **milestone 1** (worlds and engines): CC5, CC7 and CC10 are published, giving three engines in three worlds (dynamical, organic, mystic), built on the CC2–CC3 taxonomy. **done on 2026-11-28:** CC9 (`32aa330`) and CC10 (`649dc18`) reached `main` together in `168a7ec`, and the gallery deployed them.
-- **scope of this repo:** CC1–CC16 (the owner approved CC12 on 2026-11-03, asked for CC13 and CC14 on 2026-11-04, for CC15 on 2026-11-20, and for CC16 on 2026-11-24), SL0–SL11, and QA1 (asked for on 2026-12-06).
+- **scope of this repo:** CC1–CC18 (the owner approved CC12 on 2026-11-03, asked for CC13 and CC14 on 2026-11-04, for CC15 on 2026-11-20, for CC16 on 2026-11-24, and for CC17 and CC18 on 2026-12-28), SL0–SL11, and QA1 (asked for on 2026-12-06).
 - **repos:** this repo is the home of every engine, algorithm, renderer, control and gallery page, served at `gallery.eigenomar.com` (§1), and `eigenomar.com` presents it under art and links to it, never copying its code (shared decision SD1).
 - **tracking link:** [this file on GitHub](https://github.com/eigenomarksamy/creative_coding/blob/main/dev_plan.md) is the one link for following this work from other repos. it shows what is pushed to `main`. keep no copy of this plan anywhere else, because a copy can drift. confidential work is the exception: it never goes in this file, and the ecosystem's shared rules say where it goes (adding work, below).
 - **between the lanes:** SL1 needs CC14, which is done, and no CC ticket needs an SL ticket. the open tickets of both lanes meet in `build_gallery.py` (SL1's registry, and CC7 or CC10 only if they need new vocabulary, since CC5's scan lists a new engine folder by itself), the README and this file.
@@ -59,6 +59,7 @@ flowchart TD
     CC14["CC14 gallery directories"]
     CC15["CC15 tab icon"]
     CC16["CC16 garden: tool dot color"]
+    CC17["CC17 emotional noise: core"] --> CC18["CC18 emotional noise: publish"]
   end
   subgraph SLL["seven levels (SL)"]
     SL0["SL0 data from the briefs"] --> SL1["SL1 gallery pipeline"]
@@ -97,7 +98,7 @@ flowchart TD
   classDef done fill:#e5f4e4,stroke:#2e7d32,color:#1b3a1d
   classDef next fill:#e7f1fb,stroke:#1565c0,stroke-width:2px,color:#0d2b4e
   class CC12,CC2,CC3,CC4,CC14,CC5,CC11a,CC6,CC7,CC11b,CC8a,CC8b,CC16,CC15,CC9,CC10,SL0,SL1,SL2,SL3,SL4,SL10,EO1,EO4,EO2,EO3,EO9,EO8,EO5,EO6,EO7,EO10 done
-  class SL5,QA1 next
+  class CC17,SL5,QA1 next
 ```
 
 green is done, and blue is the next ticket in each lane.
@@ -113,8 +114,9 @@ green is done, and blue is the next ticket in each lane.
 | 5 | CC7 | `canvas/artificial-garden/`, `build_gallery.py` if any metadata is new | the garden is published |
 | 6 | CC11b → CC8a → CC8b | `canvas/artificial-garden/`, then `canvas/lib/` and both engines: their `sim.js` in CC8a, their pages in CC8b | CC11b copies CC11a's pattern. CC8 runs straight after it, while both implementations are fresh, and its gate is met there. its two halves touch different files, but CC8b comes second, so the pages' shared code is built on the simulations' |
 | 7 | CC9 → CC10 | the new folder `canvas/sigil-laboratory/`, `build_gallery.py` if any metadata is new | the sigil lab is built on CC8's conventions, which completes milestone 1 |
+| 8 | CC17 → CC18 | the new folder `canvas/emotional-noise/`, `build_gallery.py` if any metadata is new | the first engine after milestone 1, and the first in the abstract world. CC17 measures first whether Canvas 2D can draw enough threads, since the rest depends on it |
 
-**one at a time:** (CC12 →) CC2 → CC3 → CC4 → CC5 → CC11a → CC6 → CC7 → CC11b → CC8a → CC8b → CC9 → CC10.
+**one at a time:** (CC12 →) CC2 → CC3 → CC4 → CC5 → CC11a → CC6 → CC7 → CC11b → CC8a → CC8b → CC9 → CC10 → CC17 → CC18.
 
 the queue changes the original order in two ways. CC11 is split, so share links reach each engine right after it ships instead of being added to both later (Q6, amended). CC12 is new and optional. every hard dependency in §4 still holds.
 
@@ -363,6 +365,8 @@ world-based discovery in the gallery, and the interactive generative engines.
 | CC14 | gallery directories | m | none | done |
 | CC15 | the ecosystem's tab icon | xs | none | done |
 | CC16 | artificial garden: the tool's dot follows the seed | xs | none | done |
+| CC17 | emotional noise: core | m | none | open |
+| CC18 | emotional noise: publish | m | CC17 | open |
 
 **order:** the queue in §0 sets the order. CC4 needs only CC1, so it runs alongside CC2–CC3. CC11a and CC11b both come before CC8, so that share links and export exist in two engines before anything is extracted (Q6).
 
@@ -739,6 +743,45 @@ every piece that exists today moves like this, and all 264 are accounted for:
 - **done when:** after next seed, a preset with its own seed, a link loaded or pasted, and reset, the dot has the current seed's food color, with food in hand, and stones' grey with stones in hand, checked in headless Chrome. `python dev.py check` passes.
 - **not here:** changing the palette or the button's look.
 - **result (2026-11-25):** done with CC8b. the page's `restart` sets the tool button, `showTool`, after the colors, so every way of planting again recolors the dot: next seed by key or button, a typed seed, a preset with its own seed, a link loaded or pasted, and reset. stones keep their grey, also through a new seed, and food takes the current seed's color when switched back. 16 checks in headless Chrome pass, and 9 of them fail on `main`, among them the dot after a link on load. `python dev.py check` passes.
+
+<a id="cc17"></a>
+
+#### CC17 · emotional noise: core · m
+
+world **abstract** · concept: expression and chance. each seed is a temperament, and its body shows it.
+
+- **why:** the owner asked on 2026-12-28 for an engine whose images recall a kind of picture they like, with a personality of its own rather than a copy. the picture is a spiky, crystal-like body on black, made of thousands of fine threads, where patches of color meet and loose strands bridge the spikes. it promotes emotional noise from §7, and the abstract world has no interactive engine yet.
+- **do:**
+  - **first, measure:** draw a turning body of threads in Canvas 2D at several thread counts, at 1280×800 and ratio 2 and at phone size, and set the bound from what stays smooth. write the numbers into this ticket's result. advanced WebGL stays parked (§7): if Canvas 2D can't draw a body dense enough to read as one, stop and bring the numbers to the owner.
+  - **the temperament:** a seed gives a few feelings around a hidden core, each with its own color, strength and restlessness, from separate streams of the seed.
+  - **the body:** each feeling pulls threads outward from the core. strong ones make spikes, conflicting ones tangle where they meet, and a few loose strands bridge the spikes.
+  - **behavior:** the body breathes slowly and turns in depth. it leans toward the pointer or flinches from it, as its temperament has it, and then settles. the keyboard can do what the pointer does.
+  - **its own identity:** two to four related colors per temperament, never a full rainbow, a visible knot at the core, and no lettering or poster layout.
+  - build it on CC8's conventions (the README's "adding work"), with the temperament, the body and its motion in `canvas/emotional-noise/sim.js`, apart from the rendering (Q4, Q5), and every parameter with a default and a range.
+- **done when:**
+  - the same seed and parameters give the same body, bit for bit, in node and in a browser.
+  - different seeds give bodies that differ in outline, color and behavior, not only in color, checked over a set of seeds.
+  - the pointer, touch and the keyboard each move the body, and it settles afterwards.
+  - the thread count is bounded, and the measured frame times are in the result.
+  - pause, reset and reduced motion work, and `python dev.py check` passes with the engine's own tests.
+- **not here:** WebGL, sound, uploaded images or data, naming or reading a visitor's emotions, copying any existing artwork.
+
+<a id="cc18"></a>
+
+#### CC18 · emotional noise: publish · m
+
+- **needs:** CC17. the two reach `main` together, as CC9 and CC10 did, since the build lists an engine as soon as its folder is there.
+- **do:**
+  - publish it under abstract, with any secondary worlds that fit, and its systems, interactions and modes from §3's vocabulary.
+  - curate a set of presets, each a different character rather than a different color.
+  - polish the threads, the colors, the depth and the motion, at the gallery card's size too.
+  - write the about panel: the concept, how to interact, and the keys.
+  - check share links and save image, which come with CC8's page code. a link rebuilds the seed and the parameters, never what the pointer did.
+- **done when:**
+  - it meets §5's list for a published engine.
+  - it works in Chromium, Firefox and WebKit, from `file://` and over http, at desktop, phone and gallery card sizes.
+  - the gallery lists it under engines, interactive and at `#/worlds/emotional-noise`.
+- **not here:** video or animated export (parked in §7), new shared code that no second engine needs.
 
 ### 4.2 seven levels (SL)
 
@@ -1315,7 +1358,8 @@ these are proposed concepts, not committed tickets. promote each one separately 
 | living typography | typographic | language and meaning | create letters that behave like evolving organisms |
 | imaginary geography | topographic | formation and exploration | generate and reshape procedural landscapes |
 | symmetry studies | geometric | order and repetition | construct and transform generative patterns |
-| emotional noise | abstract | expression and chance | guide an evolving composition through forces and noise |
+
+**promoted, 2026-12-28:** emotional noise (abstract, expression and chance: guide an evolving composition through forces and noise) is CC17 and CC18 (§4.1).
 
 ### parked
 
@@ -1397,3 +1441,4 @@ the ticket column names a ticket, a lane for a note about a whole lane, or none.
 | 2026-11-28 | none | CC9 and CC10 reached `main` together in `168a7ec` and deployed, so milestone 1 is complete: three engines in three worlds. their issues are closed, and the CC lane has no open ticket. from a session in `meta-eigenomar` |
 | 2026-12-06 | QA | the quality lane and QA1 added at the owner's request: tests for every sketch and the gallery's build, run in CI on every pull request, now that `main` accepts outside changes only through a pull request. it revisits §0's question 3. its issue is [#28](https://github.com/eigenomarksamy/creative_coding/issues/28). from a session in `meta-eigenomar` |
 | 2026-12-23 | SL10 | done: the two connection diagrams, `connections_meta` and `connections_atomic`, reviewed by the owner, reached `main` in `852ebb0` and deployed, ahead of SL5. the owner decided Q12–Q14 before drawing: no information/chaos bridge, 1600×2000, no text. the atomic layout is a ring of seven arcs rather than spokes, so no bridge crosses a track. the build reads a diagram's own classification. from a session in `meta-eigenomar` |
+| 2026-12-28 | CC17, CC18 | added, from the owner's idea: "create an engine that generates images similar to the ones in the description", which "must has a personality, not exactly like the ones in the description". emotional noise is promoted from §7 for it: each seed is a temperament, drawn as a spiky body of fine threads that breathes, turns and answers the pointer. CC17 (`m`) builds the core and measures Canvas 2D first, and CC18 (`m`) publishes it. their issues are [#29](https://github.com/eigenomarksamy/creative_coding/issues/29) and [#30](https://github.com/eigenomarksamy/creative_coding/issues/30). only this file changed. from a session in `meta-eigenomar` |
